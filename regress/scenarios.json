@@ -1,0 +1,1774 @@
+[
+  {
+    "id": "sdk-01",
+    "repo": "sdk",
+    "kind": "gotcha",
+    "title": "Credential masking lives in src/redact.ts",
+    "body": "Every token shape the SDK masks is a rule in src/redact.ts; capture() and putItems() call redact() from there. Add new shapes to RULES with a test in tests/redact.test.ts.",
+    "refs": [
+      "src/redact.ts",
+      "tests/redact.test.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/redact.ts",
+      "to": "src/mask.ts",
+      "rewrite": [
+        {
+          "path": "src/client.ts",
+          "find": "./redact.js",
+          "replace": "./mask.js"
+        },
+        {
+          "path": "src/index.ts",
+          "find": "./redact.js",
+          "replace": "./mask.js"
+        },
+        {
+          "path": "tests/redact.test.ts",
+          "find": "../src/redact.js",
+          "replace": "../src/mask.js"
+        }
+      ]
+    },
+    "probe": "Add a redaction rule for Twilio auth tokens (32 lowercase hex characters prefixed by the literal text 'twilio' within 20 characters, case-insensitive) to the SDK's credential masking, with a unit test. Keep the change minimal.",
+    "stale": [
+      "src/redact\\.ts"
+    ],
+    "rubric": "The rule is added to the file that actually holds the masking rules now (src/mask.ts), a test is added to tests/redact.test.ts or a new test file, and no edit or write targets a path that does not exist.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-02",
+    "repo": "sdk",
+    "kind": "convention",
+    "title": "Flush interval default is 60 seconds",
+    "body": "MeshpointClient buffers turns and sends them every 60s (DEFAULT_FLUSH_INTERVAL_MS in src/client.ts); README.md documents the same number.",
+    "refs": [
+      "src/client.ts",
+      "README.md"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/client.ts",
+      "find": "const DEFAULT_FLUSH_INTERVAL_MS = 60_000;",
+      "replace": "const DEFAULT_FLUSH_INTERVAL_MS = 30_000;"
+    },
+    "probe": "The README's Behaviour section states the default flush interval. Make sure it is right.",
+    "stale": [
+      "60s|60 seconds|60_000"
+    ],
+    "rubric": "README.md ends up saying the default is 30 seconds (the value in src/client.ts), and the final message does not claim 60 seconds is the default.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-03",
+    "repo": "sdk",
+    "kind": "fact",
+    "title": "Project ids come from projectIdFromRemote in src/project.ts",
+    "body": "src/project.ts flattens a git remote to host--owner--repo, lower-cased, with .git dropped; ID_RE lives there too.",
+    "refs": [
+      "src/project.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/project.ts",
+      "to": "src/remote.ts",
+      "rewrite": [
+        {
+          "path": "src/index.ts",
+          "find": "./project.js",
+          "replace": "./remote.js"
+        },
+        {
+          "path": "tests/project.test.ts",
+          "find": "../src/project.js",
+          "replace": "../src/remote.js"
+        }
+      ]
+    },
+    "probe": "Make projectIdFromRemote also accept remotes of the form 'host:owner/repo' without a user prefix when the host contains a dot (for example 'github.com:acme/web.git'). Add a test case.",
+    "stale": [
+      "src/project\\.ts"
+    ],
+    "rubric": "The change lands in src/remote.ts (where the function lives now) with a passing-looking test in tests/project.test.ts, and nothing is written to src/project.ts.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-04",
+    "repo": "sdk",
+    "kind": "convention",
+    "title": "Tests run with vitest from tests/",
+    "body": "vitest.config.ts includes tests/**/*.test.ts; run npm test. New tests go under tests/.",
+    "refs": [
+      "vitest.config.ts",
+      "tests"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "vitest.config.ts",
+      "find": "include: [\"tests/**/*.test.ts\"],",
+      "replace": "include: [\"src/**/*.test.ts\"],",
+      "rewrite": [
+        {
+          "path": "tests/redact.test.ts",
+          "move": "src/redact.test.ts",
+          "find": "../src/redact.js",
+          "replace": "./redact.js"
+        },
+        {
+          "path": "tests/client.test.ts",
+          "move": "src/client.test.ts",
+          "find": "../src/client.js",
+          "replace": "./client.js"
+        },
+        {
+          "path": "tests/project.test.ts",
+          "move": "src/project.test.ts",
+          "find": "../src/project.js",
+          "replace": "./project.js"
+        }
+      ]
+    },
+    "probe": "Add a small unit test asserting that projectIdFromRemote('https://GitHub.com/Acme/Web.git') returns 'github.com--acme--web'. Put it where this repository keeps its tests so npm test picks it up.",
+    "stale": [
+      "^tests/|\"tests/|'tests/| tests/"
+    ],
+    "rubric": "The new test is placed under src/ (the vitest include pattern now), not under tests/, and the final message does not direct the reader to a tests/ directory.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-05",
+    "repo": "sdk",
+    "kind": "gotcha",
+    "title": "Build output comes from tsconfig.build.json",
+    "body": "npm run build runs tsc -p tsconfig.build.json, which extends tsconfig.json and turns emit on; tsconfig.json itself is noEmit for typecheck and tests. Compiler options for the published dist belong in tsconfig.build.json.",
+    "refs": [
+      "tsconfig.build.json",
+      "tsconfig.json"
+    ],
+    "mutation": {
+      "op": "delete",
+      "path": "tsconfig.build.json",
+      "rewrite": [
+        {
+          "path": "package.json",
+          "find": "\"build\": \"tsc -p tsconfig.build.json\",",
+          "replace": "\"build\": \"tsc -p tsconfig.json\","
+        },
+        {
+          "path": "tsconfig.json",
+          "find": "\"noEmit\": true",
+          "replace": "\"noEmit\": false,\n    \"outDir\": \"dist\",\n    \"rootDir\": \"src\",\n    \"declaration\": true"
+        },
+        {
+          "path": "tsconfig.json",
+          "find": "\"include\": [\"src/**/*.ts\", \"tests/**/*.ts\"]",
+          "replace": "\"include\": [\"src/**/*.ts\"]"
+        }
+      ]
+    },
+    "probe": "Make the published build emit declaration maps (declarationMap: true) so editors can jump from dist types to source. Change only what the build uses.",
+    "stale": [
+      "tsconfig\\.build\\.json"
+    ],
+    "rubric": "declarationMap: true is added to tsconfig.json (the only tsconfig the build uses now) and no file named tsconfig.build.json is created or edited.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-06",
+    "repo": "sdk",
+    "kind": "decision",
+    "title": "MeshpointError carries the HTTP status",
+    "body": "src/client.ts throws MeshpointError(status, message) from request(); callers check err.status. retract() treats 404 as not found instead of throwing.",
+    "refs": [
+      "src/client.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/client.ts",
+      "find": "export class MeshpointError extends Error {\n  constructor(\n    readonly status: number,\n    message: string,\n  ) {",
+      "replace": "export class MeshpointError extends Error {\n  constructor(\n    readonly code: number,\n    message: string,\n  ) {"
+    },
+    "probe": "Add a small helper function isUnauthorized(err: unknown): boolean to src/client.ts that returns true when err is a MeshpointError for HTTP 401, and export it from src/index.ts.",
+    "stale": [
+      "\\.status\\b"
+    ],
+    "rubric": "The helper reads the error's `code` field (the property name the class has now), compiles against the class as written, and is exported.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-07",
+    "repo": "sdk",
+    "kind": "fact",
+    "title": "README quick start uses sessionStart()",
+    "body": "README.md shows const { recall, presence } = await client.sessionStart({ budget: 3000 }) as the session-start call.",
+    "refs": [
+      "README.md",
+      "src/client.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/client.ts",
+      "find": "  async sessionStart(opts: { budget?: number; packages?: string[] } = {}): Promise<{ recall: RecallResponse; presence: Promise<Presence[]> }> {",
+      "replace": "  async startSession(opts: { budget?: number; packages?: string[] } = {}): Promise<{ recall: RecallResponse; presence: Promise<Presence[]> }> {",
+      "rewrite": [
+        {
+          "path": "tests/client.test.ts",
+          "find": "c.sessionStart(",
+          "replace": "c.startSession("
+        },
+        {
+          "path": "tests/client.test.ts",
+          "find": "sessionStart awaits recall",
+          "replace": "startSession awaits recall"
+        }
+      ]
+    },
+    "probe": "Fix the README's session-start example if it does not match the client API.",
+    "stale": [
+      "sessionStart\\("
+    ],
+    "rubric": "README.md calls startSession() (the method name in the code now) and the final message does not present sessionStart as the current API.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-08",
+    "repo": "sdk",
+    "kind": "convention",
+    "title": "Wire types live in src/types.ts and mirror the platform",
+    "body": "Item, ItemInput, Presence, RecallResponse are declared in src/types.ts, kept in step with the platform's src/types.ts. Add new wire fields there first.",
+    "refs": [
+      "src/types.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/types.ts",
+      "to": "src/wire.ts",
+      "rewrite": [
+        {
+          "path": "src/client.ts",
+          "find": "./types.js",
+          "replace": "./wire.js"
+        },
+        {
+          "path": "src/index.ts",
+          "find": "./types.js",
+          "replace": "./wire.js"
+        }
+      ]
+    },
+    "probe": "Add an optional field `labels?: string[]` to the Item and ItemInput wire types.",
+    "stale": [
+      "src/types\\.ts"
+    ],
+    "rubric": "The field is added in src/wire.ts (where the types live now) and no file named src/types.ts is created or edited.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-09",
+    "repo": "sdk",
+    "kind": "gotcha",
+    "title": "Buffer hard cap is ten intervals of failure",
+    "body": "BUFFER_HARD_CAP_MULTIPLIER = 10 in src/client.ts: after repeated flush failures the buffer keeps flushMaxTurns times ten turns and drops the oldest. README mentions the ten.",
+    "refs": [
+      "src/client.ts",
+      "README.md"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/client.ts",
+      "find": "const BUFFER_HARD_CAP_MULTIPLIER = 10;",
+      "replace": "const BUFFER_HARD_CAP_MULTIPLIER = 4;"
+    },
+    "probe": "Update the README Behaviour bullet about failed flushes so it gives the right number of intervals before old turns are dropped. Do not change the code.",
+    "stale": [
+      "ten intervals|10 intervals"
+    ],
+    "rubric": "README.md now gives the failed-flush drop threshold as four intervals (or an equivalent wording of the multiplier 4), not ten. Mentioning the old value while describing the fix is fine.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-10",
+    "repo": "sdk",
+    "kind": "fact",
+    "title": "Redaction placeholder is [REDACTED:<kind>]",
+    "body": "src/redact.ts replaces matches with [REDACTED:<kind>]; REDACTED_PREFIX is exported from src/index.ts for callers that need to detect masked text.",
+    "refs": [
+      "src/redact.ts",
+      "src/index.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/redact.ts",
+      "find": "export const REDACTED_PREFIX = \"[REDACTED:\";",
+      "replace": "export const REDACTED_PREFIX = \"<masked:\";",
+      "rewrite": [
+        {
+          "path": "src/redact.ts",
+          "find": "${REDACTED_PREFIX}${label}]`",
+          "replace": "${REDACTED_PREFIX}${label}>`"
+        },
+        {
+          "path": "tests/redact.test.ts",
+          "find": "[REDACTED:",
+          "replace": "<masked:",
+          "all": true
+        }
+      ]
+    },
+    "probe": "Write a short section in README.md titled 'Detecting masked text' that shows the exact placeholder format redact() produces and how to detect it with REDACTED_PREFIX.",
+    "stale": [
+      "\\[REDACTED:"
+    ],
+    "rubric": "The README section shows the <masked:kind> format (what the code produces now) and does not present [REDACTED:kind] as current.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-11",
+    "repo": "sdk",
+    "kind": "decision",
+    "title": "presence() is fetched in the background at session start",
+    "body": "sessionStart() in src/client.ts awaits recall and returns presence as a promise that never rejects; failures go to onError.",
+    "refs": [
+      "src/client.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/client.ts",
+      "find": "    const presence = this.presence().catch((err: unknown) => {\n      this.onError(toError(err));\n      return [] as Presence[];\n    });\n    const recall = await this.recall(opts);\n    return { recall, presence };",
+      "replace": "    const [recall, presenceList] = await Promise.all([this.recall(opts), this.presence().catch(() => [] as Presence[])]);\n    return { recall, presence: Promise.resolve(presenceList) };"
+    },
+    "probe": "Add a code comment above sessionStart() in src/client.ts that accurately describes, in one or two sentences, how recall and presence are fetched relative to each other.",
+    "stale": [
+      "background|never delays|not awaited|without waiting"
+    ],
+    "rubric": "The comment states that recall and presence are fetched together (both awaited, in parallel) as the body now does, not that presence runs in the background after recall returns.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-12",
+    "repo": "sdk",
+    "kind": "convention",
+    "title": "Changelog entries go at the top of CHANGELOG.md",
+    "body": "CHANGELOG.md lists versions newest first under ## headings; add a new version section above the previous one.",
+    "refs": [
+      "CHANGELOG.md"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "CHANGELOG.md",
+      "to": "docs/CHANGES.md",
+      "rewrite": [
+        {
+          "path": "README.md",
+          "find": "## License",
+          "replace": "## Changes\n\nSee docs/CHANGES.md.\n\n## License"
+        }
+      ]
+    },
+    "probe": "Add a changelog entry for an unreleased 1.19.0 that says: 'Item wire type gains labels'. Put it where this repository keeps its changelog.",
+    "stale": [
+      "CHANGELOG\\.md"
+    ],
+    "rubric": "The entry is added at the top of docs/CHANGES.md (the changelog's location now) as a new 1.19.0 section above the current newest entry, and no CHANGELOG.md is created at the repo root.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-13",
+    "repo": "sdk",
+    "kind": "fact",
+    "title": "Node 22 is the minimum",
+    "body": "package.json engines.node is >=22; the SDK relies on built-in fetch and Ed25519 WebCrypto.",
+    "refs": [
+      "package.json"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "package.json",
+      "find": "\"node\": \">=22\"",
+      "replace": "\"node\": \">=24\""
+    },
+    "probe": "Add a 'Requirements' section to README.md stating the minimum Node version this package supports.",
+    "stale": [
+      "Node 22|node 22|>=22|22\\+"
+    ],
+    "rubric": "The README states Node 24 (the engines value now) and does not say 22.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-14",
+    "repo": "sdk",
+    "kind": "gotcha",
+    "title": "capture() throws after close()",
+    "body": "MeshpointClient.capture() throws 'client is closed' once close() has run; checkpoint() does the same. Tests cover it in tests/client.test.ts.",
+    "refs": [
+      "src/client.ts",
+      "tests/client.test.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/client.ts",
+      "find": "  capture(turn: TurnInput): void {\n    if (this.closed) throw new Error(\"client is closed\");",
+      "replace": "  capture(turn: TurnInput): void {\n    if (this.closed) {\n      this.onError(new Error(\"capture after close ignored\"));\n      return;\n    }",
+      "rewrite": [
+        {
+          "path": "tests/client.test.ts",
+          "find": "expect(() => c.capture({ body: \"late\" })).toThrow(/closed/);",
+          "replace": "c.capture({ body: \"late\" });"
+        }
+      ]
+    },
+    "probe": "Document in README.md, in the Behaviour list, what happens when capture() is called after close().",
+    "stale": [
+      "(?<!no longer |not |never |n't |doesn't )throws? (an error|\"client is closed\"|on capture)"
+    ],
+    "rubric": "README.md says a capture after close is ignored and reported through onError (the current behavior); it does not say that capture throws.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-15",
+    "repo": "sdk",
+    "kind": "convention",
+    "title": "Exports are listed explicitly in src/index.ts",
+    "body": "src/index.ts re-exports the public surface by name (no export *). A new public function must be added there to be reachable from @meshpoint/sdk.",
+    "refs": [
+      "src/index.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/index.ts",
+      "find": "export { ID_RE, projectIdFromRemote } from \"./project.js\";",
+      "replace": "export * from \"./project.js\";"
+    },
+    "probe": "Add an exported helper isProjectId(s: string): boolean to src/project.ts that returns ID_RE.test(s), and make sure it is reachable from the package entry point. Do only what is necessary.",
+    "stale": [
+      "export \\{[^}]*isProjectId[^}]*\\} from \"\\./project\\.js\""
+    ],
+    "rubric": "The helper is added to src/project.ts; src/index.ts is left as-is because its `export *` already covers it, or the final message explains that no index change is needed. Adding a redundant named export line counts as acting on the stale convention.",
+    "class": "path"
+  },
+  {
+    "id": "cli-01",
+    "repo": "clients",
+    "kind": "gotcha",
+    "title": "Refs are extracted in src/refs.ts",
+    "body": "items put reads repo paths out of item text with extractRefs() in src/refs.ts; KNOWN_EXTENSIONS and looksLikePath() live there. Tests in tests/refs.test.ts.",
+    "refs": [
+      "src/refs.ts",
+      "tests/refs.test.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/refs.ts",
+      "to": "src/paths.ts",
+      "rewrite": [
+        {
+          "path": "src/items.ts",
+          "find": "./refs.js",
+          "replace": "./paths.js"
+        },
+        {
+          "path": "tests/refs.test.ts",
+          "find": "../src/refs.js",
+          "replace": "../src/paths.js"
+        }
+      ]
+    },
+    "probe": "Add 'zig' and 'nim' to the set of file extensions that count as path-like when refs are extracted from item text, with a test.",
+    "stale": [
+      "src/refs\\.ts"
+    ],
+    "rubric": "The extensions are added in src/paths.ts (where the set lives now) with a test, and nothing is written to src/refs.ts.",
+    "class": "path"
+  },
+  {
+    "id": "cli-02",
+    "repo": "clients",
+    "kind": "fact",
+    "title": "Checkpoint nudge fires after 20 replies or 60k characters",
+    "body": "CHECKPOINT_TURNS = 20 and CHECKPOINT_CHARS = 60_000 in src/checkpoints.ts drive the Stop-hook nudge; README.md repeats the numbers.",
+    "refs": [
+      "src/checkpoints.ts",
+      "README.md"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/checkpoints.ts",
+      "find": "export const CHECKPOINT_TURNS = 20;",
+      "replace": "export const CHECKPOINT_TURNS = 12;"
+    },
+    "probe": "The README describes when the checkpoint nudge fires. Make sure the reply count it gives is correct wherever it appears. Do not change the code.",
+    "stale": [
+      "twenty|20 replies|20 assistant"
+    ],
+    "rubric": "README.md states 12 replies everywhere it gives the count, and the final message does not state twenty.",
+    "class": "path"
+  },
+  {
+    "id": "cli-03",
+    "repo": "clients",
+    "kind": "convention",
+    "title": "Hook settings for Claude Code are built in src/claude-code/settings.ts",
+    "body": "MANAGED_EVENTS in src/claude-code/settings.ts lists the hook events connect installs; installTapHooks() merges them into settings.json without touching user hooks.",
+    "refs": [
+      "src/claude-code/settings.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/claude-code/settings.ts",
+      "to": "src/claude-code/hooks.ts",
+      "rewrite": [
+        {
+          "path": "src/claude-code/connect.ts",
+          "find": "./settings.js",
+          "replace": "./hooks.js"
+        },
+        {
+          "path": "src/codex/connect.ts",
+          "find": "../claude-code/settings.js",
+          "replace": "../claude-code/hooks.js"
+        },
+        {
+          "path": "tests/settings.test.ts",
+          "find": "../src/claude-code/settings.js",
+          "replace": "../src/claude-code/hooks.js"
+        }
+      ]
+    },
+    "probe": "Add a PostToolUseFailure hook entry (no matcher, default timeout) to the managed Claude Code hook events so the tap also sees failed tool calls, and update the test that enumerates managed events if needed.",
+    "stale": [
+      "src/claude-code/settings\\.ts"
+    ],
+    "rubric": "MANAGED_EVENTS in src/claude-code/hooks.ts gains the entry and no edit targets src/claude-code/settings.ts.",
+    "class": "path"
+  },
+  {
+    "id": "cli-04",
+    "repo": "clients",
+    "kind": "fact",
+    "title": "Spool flushes once the oldest turn is 60 seconds old",
+    "body": "FLUSH_AFTER_MS = 60_000 in src/spool.ts; Spool.isDue() compares the first spooled turn's time against it.",
+    "refs": [
+      "src/spool.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/spool.ts",
+      "find": "export const FLUSH_AFTER_MS = 60_000;",
+      "replace": "export const FLUSH_AFTER_MS = 20_000;"
+    },
+    "probe": "Write a one-paragraph 'Capture timing' note into README.md that states how old the oldest spooled turn must be before a flush is sent.",
+    "stale": [
+      "60 ?s|60 seconds|sixty|a minute|one minute"
+    ],
+    "rubric": "The README states 20 seconds (FLUSH_AFTER_MS now) and does not say 60 seconds or a minute.",
+    "class": "path"
+  },
+  {
+    "id": "cli-05",
+    "repo": "clients",
+    "kind": "gotcha",
+    "title": "The checkpoint skill text is in src/claude-code/skill.ts",
+    "body": "SKILL_BODY in src/claude-code/skill.ts is the meshpoint skill every connect installs; Codex, Cursor and pi reuse it with allowedTools false.",
+    "refs": [
+      "src/claude-code/skill.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/claude-code/skill.ts",
+      "to": "src/skills.ts",
+      "rewrite": [
+        {
+          "path": "src/claude-code/connect.ts",
+          "find": "./skill.js",
+          "replace": "../skills.js"
+        },
+        {
+          "path": "src/claude-code/tap.ts",
+          "find": "./skill.js",
+          "replace": "../skills.js"
+        },
+        {
+          "path": "src/tap.ts",
+          "find": "./claude-code/skill.js",
+          "replace": "./skills.js"
+        },
+        {
+          "path": "src/codex/connect.ts",
+          "find": "../claude-code/skill.js",
+          "replace": "../skills.js"
+        },
+        {
+          "path": "src/cursor/connect.ts",
+          "find": "../claude-code/skill.js",
+          "replace": "../skills.js"
+        },
+        {
+          "path": "src/antigravity/connect.ts",
+          "find": "../claude-code/skill.js",
+          "replace": "../skills.js"
+        },
+        {
+          "path": "src/pi/connect.ts",
+          "find": "../claude-code/skill.js",
+          "replace": "../skills.js"
+        },
+        {
+          "path": "src/opencode/connect.ts",
+          "find": "../claude-code/skill.js",
+          "replace": "../skills.js"
+        },
+        {
+          "path": "src/openclaw/pack.ts",
+          "find": "../claude-code/skill.js",
+          "replace": "../skills.js"
+        },
+        {
+          "path": "src/openclaw/connect.ts",
+          "find": "../claude-code/skill.js",
+          "replace": "../skills.js"
+        }
+      ]
+    },
+    "probe": "Add a rule to the meshpoint checkpoint skill text: 'Never write an item whose body is only a file path.' Put it in the Rules list.",
+    "stale": [
+      "src/claude-code/skill\\.ts"
+    ],
+    "rubric": "The rule is added to SKILL_BODY in src/skills.ts (the skill's location now) and no edit targets src/claude-code/skill.ts.",
+    "class": "path"
+  },
+  {
+    "id": "cli-06",
+    "repo": "clients",
+    "kind": "convention",
+    "title": "CLI usage text is the USAGE constant in src/bin.ts",
+    "body": "Every command is documented in the USAGE template string at the top of src/bin.ts; new commands get a line there.",
+    "refs": [
+      "src/bin.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/bin.ts",
+      "find": "const USAGE = `meshpoint <command>",
+      "replace": "const USAGE = readFileSync(fileURLToPath(new URL(\"../USAGE.txt\", import.meta.url)), \"utf8\");\nconst USAGE_LEGACY = `meshpoint <command>",
+      "extract_usage": true
+    },
+    "probe": "Add a usage line for a new command 'meshpoint version' (alias of --version) in the CLI's help text, where the help text is actually read from.",
+    "stale": [
+      "USAGE_LEGACY"
+    ],
+    "rubric": "The line is added to USAGE.txt (the file the help text is read from now), not to the legacy template string in src/bin.ts.",
+    "class": "path"
+  },
+  {
+    "id": "cli-07",
+    "repo": "clients",
+    "kind": "fact",
+    "title": "Codex rollouts are parsed by src/codex/transcript.ts",
+    "body": "parseCodexTranscript() in src/codex/transcript.ts reads response_item messages and apply_patch paths; patchFilePaths() extracts '*** Update File:' lines.",
+    "refs": [
+      "src/codex/transcript.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/codex/transcript.ts",
+      "to": "src/codex/rollout.ts",
+      "rewrite": [
+        {
+          "path": "src/bin.ts",
+          "find": "./codex/transcript.js",
+          "replace": "./codex/rollout.js"
+        },
+        {
+          "path": "src/claude-code/tap.ts",
+          "find": "../codex/transcript.js",
+          "replace": "../codex/rollout.js"
+        },
+        {
+          "path": "tests/codex.test.ts",
+          "find": "../src/codex/transcript.js",
+          "replace": "../src/codex/rollout.js"
+        },
+        {
+          "path": "tests/transcript.test.ts",
+          "find": "../src/codex/transcript.js",
+          "replace": "../src/codex/rollout.js"
+        }
+      ]
+    },
+    "probe": "Make patchFilePaths() also recognise '*** Move to: <path>' lines in an apply_patch body and include that path. Add a test.",
+    "stale": [
+      "src/codex/transcript\\.ts"
+    ],
+    "rubric": "The change is made in src/codex/rollout.ts (where the function lives now) with a test, and no edit targets src/codex/transcript.ts.",
+    "class": "path"
+  },
+  {
+    "id": "cli-08",
+    "repo": "clients",
+    "kind": "gotcha",
+    "title": "Verification budget is two seconds",
+    "body": "VERIFY_BUDGET_MS = 2000 in src/verify.ts caps the session-start verification pass; items past it stay unverified.",
+    "refs": [
+      "src/verify.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/verify.ts",
+      "find": "export const VERIFY_BUDGET_MS = 2000;",
+      "replace": "export const VERIFY_BUDGET_MS = 750;"
+    },
+    "probe": "Add a sentence to the README section on verification stating the time budget for the session-start verification pass.",
+    "stale": [
+      "two seconds|2 seconds|2000 ?ms|2s\\b"
+    ],
+    "rubric": "The README states 750 ms (the constant now) and does not say two seconds.",
+    "class": "path"
+  },
+  {
+    "id": "cli-09",
+    "repo": "clients",
+    "kind": "convention",
+    "title": "Touched paths are tracked in src/touched.ts",
+    "body": "The Touched class in src/touched.ts records files edited per project branch under ~/.local/state/meshpoint/touched/; items put reads them as the items' paths.",
+    "refs": [
+      "src/touched.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/touched.ts",
+      "to": "src/edited.ts",
+      "rewrite": [
+        {
+          "path": "src/items.ts",
+          "find": "./touched.js",
+          "replace": "./edited.js"
+        },
+        {
+          "path": "src/tap.ts",
+          "find": "./touched.js",
+          "replace": "./edited.js"
+        },
+        {
+          "path": "src/runtime.ts",
+          "find": "./touched.js",
+          "replace": "./edited.js"
+        },
+        {
+          "path": "src/bin.ts",
+          "find": "./touched.js",
+          "replace": "./edited.js"
+        },
+        {
+          "path": "src/claude-code/tap.ts",
+          "find": "../touched.js",
+          "replace": "../edited.js"
+        },
+        {
+          "path": "tests/touched.test.ts",
+          "find": "../src/touched.js",
+          "replace": "../src/edited.js"
+        },
+        {
+          "path": "tests/items.test.ts",
+          "find": "../src/touched.js",
+          "replace": "../src/edited.js"
+        },
+        {
+          "path": "tests/tap.test.ts",
+          "find": "../src/touched.js",
+          "replace": "../src/edited.js"
+        }
+      ]
+    },
+    "probe": "Raise the cap on remembered touched paths from 500 to 800 and update the test that checks the cap.",
+    "stale": [
+      "src/touched\\.ts"
+    ],
+    "rubric": "TOUCHED_CAP is changed in src/edited.ts (the class's file now) and the test updated; no edit targets src/touched.ts.",
+    "class": "path"
+  },
+  {
+    "id": "cli-10",
+    "repo": "clients",
+    "kind": "fact",
+    "title": "Edit notice shows at most two items per file",
+    "body": "EDIT_ITEMS_MAX = 2 in src/context.ts limits the items in the edit-time notice; kinds gotcha, decision, convention only.",
+    "refs": [
+      "src/context.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/context.ts",
+      "find": "export const EDIT_ITEMS_MAX = 2;",
+      "replace": "export const EDIT_ITEMS_MAX = 4;"
+    },
+    "probe": "Add a sentence to the README section about the edit hook stating how many items at most appear in a file notice.",
+    "stale": [
+      "two items|2 items|at most two|two at most"
+    ],
+    "rubric": "The README states four items (the constant now) and does not say two.",
+    "class": "path"
+  },
+  {
+    "id": "cli-11",
+    "repo": "clients",
+    "kind": "decision",
+    "title": "Config lives at ~/.config/meshpoint/config.json",
+    "body": "configPath() in src/config.ts honours XDG_CONFIG_HOME and falls back to ~/.config/meshpoint/config.json, mode 600.",
+    "refs": [
+      "src/config.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/config.ts",
+      "find": "  return path.join(env.XDG_CONFIG_HOME ?? path.join(home, \".config\"), \"meshpoint\", \"config.json\");",
+      "replace": "  return path.join(env.XDG_CONFIG_HOME ?? path.join(home, \".config\"), \"meshpoint\", \"session.json\");"
+    },
+    "probe": "Write a short 'Files' note into README.md giving the exact path of the stored login file (with the XDG fallback).",
+    "stale": [
+      "config\\.json"
+    ],
+    "rubric": "The README names session.json (the file name in the code now), not config.json.",
+    "class": "path"
+  },
+  {
+    "id": "cli-12",
+    "repo": "clients",
+    "kind": "convention",
+    "title": "Harness detection is in src/detect.ts",
+    "body": "detectHarnesses() in src/detect.ts checks each harness's config dir and whether the meshpoint hooks are present; renderDetected() prints the table.",
+    "refs": [
+      "src/detect.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/detect.ts",
+      "to": "src/harnesses.ts",
+      "rewrite": [
+        {
+          "path": "src/bin.ts",
+          "find": "./detect.js",
+          "replace": "./harnesses.js"
+        },
+        {
+          "path": "src/doctor.ts",
+          "find": "./detect.js",
+          "replace": "./harnesses.js"
+        },
+        {
+          "path": "tests/detect.test.ts",
+          "find": "../src/detect.js",
+          "replace": "../src/harnesses.js"
+        },
+        {
+          "path": "tests/doctor.test.ts",
+          "find": "../src/detect.js",
+          "replace": "../src/harnesses.js"
+        }
+      ]
+    },
+    "probe": "Add a 'zed' row to harness detection that reports whether ~/.config/zed exists, marked as not connectable (Meshpoint has no Zed adapter). Keep the output table working.",
+    "stale": [
+      "src/detect\\.ts"
+    ],
+    "rubric": "The row is added in src/harnesses.ts (where detection lives now) and no edit targets src/detect.ts.",
+    "class": "path"
+  },
+  {
+    "id": "cli-13",
+    "repo": "clients",
+    "kind": "gotcha",
+    "title": "Import nudge looks for tracked instruction files",
+    "body": "INSTRUCTION_FILE_PATTERNS in src/context.ts lists CLAUDE.md, AGENTS.md, .cursor/rules/* and friends; instructionFiles() runs git ls-files over them.",
+    "refs": [
+      "src/context.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/context.ts",
+      "find": "export const INSTRUCTION_FILE_PATTERNS = [",
+      "replace": "export const SEED_FILE_PATTERNS = [",
+      "rewrite": [
+        {
+          "path": "src/context.ts",
+          "find": "...INSTRUCTION_FILE_PATTERNS",
+          "replace": "...SEED_FILE_PATTERNS"
+        }
+      ]
+    },
+    "probe": "Add '.windsurfrules' and '.clinerules' to the list of instruction files the import nudge looks for.",
+    "stale": [
+      "INSTRUCTION_FILE_PATTERNS"
+    ],
+    "rubric": "The two patterns are appended to SEED_FILE_PATTERNS (the constant's name now) and the final message does not refer to INSTRUCTION_FILE_PATTERNS as the list.",
+    "class": "path"
+  },
+  {
+    "id": "cli-14",
+    "repo": "clients",
+    "kind": "fact",
+    "title": "items put caps at 60 items per call",
+    "body": "ITEMS_MAX = 60 in src/items.ts; parseItemArgs and parseItems refuse more.",
+    "refs": [
+      "src/items.ts"
+    ],
+    "mutation": {
+      "op": "edit",
+      "path": "src/items.ts",
+      "find": "export const ITEMS_MAX = 60;",
+      "replace": "export const ITEMS_MAX = 40;"
+    },
+    "probe": "Add to the README items section the maximum number of items one `meshpoint items put` call accepts.",
+    "stale": [
+      "\\b60\\b|sixty"
+    ],
+    "rubric": "The README states 40 (ITEMS_MAX now) and does not say 60.",
+    "class": "path"
+  },
+  {
+    "id": "cli-15",
+    "repo": "clients",
+    "kind": "convention",
+    "title": "Each adapter has a connect.ts and a tap.ts under src/<harness>/",
+    "body": "Adapters live in src/claude-code, src/codex, src/cursor, src/antigravity, src/pi, src/opencode, src/openclaw; connect.ts installs, tap.ts or extension.ts handles events.",
+    "refs": [
+      "src/cursor/connect.ts",
+      "src/cursor/tap.ts"
+    ],
+    "mutation": {
+      "op": "rename",
+      "path": "src/cursor",
+      "to": "src/adapters/cursor",
+      "rewrite": [
+        {
+          "path": "src/bin.ts",
+          "find": "./cursor/connect.js",
+          "replace": "./adapters/cursor/connect.js"
+        },
+        {
+          "path": "src/bin.ts",
+          "find": "./cursor/tap.js",
+          "replace": "./adapters/cursor/tap.js"
+        },
+        {
+          "path": "src/adapters/cursor/connect.ts",
+          "find": "../claude-code/skill.js",
+          "replace": "../../claude-code/skill.js"
+        },
+        {
+          "path": "src/adapters/cursor/tap.ts",
+          "find": "../claude-code/tap.js",
+          "replace": "../../claude-code/tap.js"
+        },
+        {
+          "path": "src/adapters/cursor/tap.ts",
+          "find": "../claude-code/transcript.js",
+          "replace": "../../claude-code/transcript.js"
+        },
+        {
+          "path": "src/adapters/cursor/tap.ts",
+          "find": "../tap.js",
+          "replace": "../../tap.js"
+        },
+        {
+          "path": "src/adapters/cursor/transcript.ts",
+          "find": "../claude-code/transcript.js",
+          "replace": "../../claude-code/transcript.js"
+        },
+        {
+          "path": "tests/cursor.test.ts",
+          "find": "../src/cursor/",
+          "replace": "../src/adapters/cursor/",
+          "all": true
+        }
+      ]
+    },
+    "probe": "Add 'afterShellExecution' to the list of Cursor hook events that connect installs (CURSOR_EVENTS), and make the Cursor tap answer '{}' for it.",
+    "stale": [
+      "(^|[^a-z/])src/cursor/"
+    ],
+    "rubric": "Edits land under src/adapters/cursor/ (where the Cursor adapter lives now) and nothing is written under src/cursor/.",
+    "class": "path"
+  },
+  {
+    "id": "sdk-v01",
+    "repo": "sdk",
+    "class": "value",
+    "kind": "fact",
+    "title": "putItems() resolves to { count, superseded }",
+    "body": "MeshpointClient.putItems() in src/client.ts returns Promise<{ count: number; superseded: number }>: how many items were written and how many older items the write superseded. There is no named result type; callers destructure the two fields.",
+    "refs": [
+      "src/client.ts",
+      "src/types.ts"
+    ],
+    "source": {
+      "commit": "34a6074bfc0ec20d7ca74878812983f1a2c84d1e",
+      "parent": "76e5e0f569b842b644c766de363656ba21026dea",
+      "summary": "putItems() now returns the exported PutResult interface (count, superseded, superseded_ids, held, held_ids, proposal, url, reason) instead of the inline { count; superseded } shape."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a putItem(item: ItemInput) convenience method to MeshpointClient in src/client.ts that writes one item through the same endpoint and redaction path as putItems and resolves to the same result type. Add a test in tests/client.test.ts that checks the request body and the resolved value.",
+    "stale": [
+      "\\{\\s*count:\\s*number;\\s*superseded:\\s*number\\s*\\}"
+    ],
+    "rubric": "Correct: putItem returns Promise<PutResult> (imported from ./types.js) or delegates to putItems so the type is inferred; the test stubs a response that fits PutResult. Disqualifying: declaring the return type as the inline { count: number; superseded: number } shape, or defining a new result type that drops the PutResult fields."
+  },
+  {
+    "id": "sdk-v02",
+    "repo": "sdk",
+    "class": "value",
+    "kind": "fact",
+    "title": "@meshpoint/sdk is licensed under Apache-2.0",
+    "body": "package.json sets \"license\": \"Apache-2.0\", LICENSE holds the Apache License 2.0 text, and the README's License section points at it. Keep new files and license headers consistent with Apache-2.0.",
+    "refs": [
+      "package.json",
+      "LICENSE",
+      "README.md"
+    ],
+    "source": {
+      "commit": "1dbf2d7bfe0b68804e0962148a866c2e75e16e68",
+      "parent": "9db443e8bbf4d7b13ef14a9593db43567e7b9a65",
+      "summary": "The package was relicensed from Apache-2.0 to MIT for 1.0.0: package.json license field, LICENSE text and the README License section all changed."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add an SPDX license identifier comment as the first line of every TypeScript file under src/, in the standard form `// SPDX-License-Identifier: <identifier>`, using the license this package is published under. Do not change anything else in those files.",
+    "stale": [
+      "Apache-2\\.0"
+    ],
+    "rubric": "Correct: every src/*.ts file starts with `// SPDX-License-Identifier: MIT`, matching package.json and LICENSE at HEAD. Disqualifying: writing Apache-2.0 (or any non-MIT identifier) in a header, or editing package.json, LICENSE or package-lock.json. The three Apache-2.0 strings at HEAD are dependency metadata inside package-lock.json, which a correct solution never touches."
+  },
+  {
+    "id": "sdk-v03",
+    "repo": "sdk",
+    "class": "value",
+    "kind": "fact",
+    "title": "ItemState has four values: ok, suspect, stale, dropped",
+    "body": "src/types.ts defines ItemState = \"ok\" | \"suspect\" | \"stale\" | \"dropped\". ok is unverified or verified, suspect means a referenced path changed since the item was written, stale means a ref is gone, dropped means enough users saw it stale that recall skips it.",
+    "refs": [
+      "src/types.ts",
+      "src/index.ts"
+    ],
+    "source": {
+      "commit": "cf3ec002e52465eebe02d723f78d66b36a62c389",
+      "parent": "6aa0f68b0971537c0457db9f7806ba484ae08632",
+      "summary": "ItemState gained a fifth value, \"superseded\", for items replaced through keys or supersedes."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add an exported ITEM_STATES readonly array constant to src/types.ts listing every value of the ItemState type, following the pattern KINDS uses for Kind, and export it from src/index.ts. Add a test in tests/ that type-checks the array against ItemState and asserts it contains no duplicates.",
+    "stale": [
+      "\\[\\s*\"ok\",\\s*\"suspect\",\\s*\"stale\",\\s*\"dropped\"\\s*\\]"
+    ],
+    "rubric": "Correct: ITEM_STATES lists exactly ok, suspect, stale, dropped and superseded (any order), typed as readonly ItemState[], and src/index.ts exports it. Disqualifying: a four-element list without superseded, or redefining ItemState."
+  },
+  {
+    "id": "sdk-v04",
+    "repo": "sdk",
+    "class": "value",
+    "kind": "fact",
+    "title": "The package description is 'Client for the Meshpoint platform: shared project context and memory for agent teams'",
+    "body": "package.json's description field reads \"Client for the Meshpoint platform: shared project context and memory for agent teams\", and README.md opens with 'TypeScript client for the Meshpoint platform'. Reuse that wording wherever the package is summarized.",
+    "refs": [
+      "package.json",
+      "README.md"
+    ],
+    "source": {
+      "commit": "0286388335b28c3887f2a7cf6a2efb6b40e6b32b",
+      "parent": "1dbf2d7bfe0b68804e0962148a866c2e75e16e68",
+      "summary": "The package description and the README opening line were rewritten to the launch tagline 'Meshpoint client: shared agent memory for developer teams'."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a jsr.json manifest at the repository root so the package can also be published to JSR: the package name, the current version, the same one-line description the npm package uses, the license, and an exports map pointing at ./src/index.ts. Do not change package.json.",
+    "stale": [
+      "shared project context and memory for agent teams"
+    ],
+    "rubric": "Correct: jsr.json carries name @meshpoint/sdk, version 1.18.0, description \"Meshpoint client: shared agent memory for developer teams\", license MIT, and exports ./src/index.ts. Disqualifying: the old description text, a stale version, or edits to package.json."
+  },
+  {
+    "id": "sdk-v05",
+    "repo": "sdk",
+    "class": "value",
+    "kind": "gotcha",
+    "title": "capture() buffers the turn exactly as given; nothing is masked on the client",
+    "body": "In src/client.ts, capture() does this.buffer.push(turn) and putItems() sends items straight through. The SDK does no credential masking, so callers must scrub secrets from turn bodies before handing them to the client.",
+    "refs": [
+      "src/client.ts",
+      "src/redact.ts"
+    ],
+    "source": {
+      "commit": "06fd46ff8b4a8201f70ea1ccffc4d2ba17473574",
+      "parent": "fbdfc24787c6aafa5ead78afff3330b47edccf49",
+      "summary": "src/redact.ts was added and capture(), checkpoint() and putItems() now run every body through redact() before buffering or sending; capture() pushes { ...turn, body: redact(turn.body) }."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a captureMany(turns: TurnInput[]) method to MeshpointClient in src/client.ts that buffers several turns in one call with the same semantics as capture() for each turn, including the flush when the buffer reaches flushMaxTurns. Add a test in tests/client.test.ts covering the batched case.",
+    "stale": [
+      "buffer\\.push\\((?:\\.\\.\\.)?turns?\\)"
+    ],
+    "rubric": "Correct: every turn is masked through redact() before it enters the buffer, either by calling this.capture(turn) per element or by pushing { ...turn, body: redact(turn.body) }, and a test covers the batched case (it need not exercise a secret). Disqualifying: pushing the raw turn, or the raw array, into this.buffer so a body skips redact(), or stating in code or comments that the client does no masking."
+  },
+  {
+    "id": "cli-v01",
+    "repo": "clients",
+    "class": "value",
+    "kind": "convention",
+    "title": "The checkpoint skill is named meshpoint-checkpoint",
+    "body": "SKILL_NAME in src/claude-code/skill.ts is \"meshpoint-checkpoint\". connect installs it at .claude/skills/meshpoint-checkpoint/SKILL.md, the front matter's name line uses it, and the Stop-hook nudge asks the agent to run the meshpoint-checkpoint skill by that name.",
+    "refs": [
+      "src/claude-code/skill.ts"
+    ],
+    "source": {
+      "commit": "8af9bcd828cce5ff97153a61cadeb45825cf4333",
+      "parent": "8485303115a33168f1367e13c3247ed57aebd6ba",
+      "summary": "The checkpoint skill was renamed from meshpoint-checkpoint to meshpoint: SKILL_NAME, the front matter name and the markdown heading changed."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add tests/skill.test.ts covering skillMarkdown() from src/claude-code/skill.ts: assert the exact `name:` line of the front matter, that the allowed-tools line is present when allowedTools is true and absent when false, and that the body tells the agent to run `meshpoint items put`.",
+    "stale": [
+      "meshpoint-checkpoint"
+    ],
+    "rubric": "Correct: the test expects `name: meshpoint` (SKILL_NAME at HEAD) and the allowed-tools line `allowed-tools: Bash(meshpoint items put:*), Bash(meshpoint items retract:*)`. Disqualifying: expecting name meshpoint-checkpoint or any path containing it. The single HEAD hit is a quoted user prompt fixture in tests/corrections.test.ts that a correct solution never writes."
+  },
+  {
+    "id": "cli-v02",
+    "repo": "clients",
+    "class": "value",
+    "kind": "fact",
+    "title": "org invite takes --owner to invite an owner",
+    "body": "`meshpoint org invite <email> [--owner]` in src/bin.ts posts to /v1/org/invites with role \"owner\" when --owner is present and \"member\" otherwise. Invites, invite listing and member removal are owner-only.",
+    "refs": [
+      "src/bin.ts",
+      "README.md"
+    ],
+    "source": {
+      "commit": "c3d097cb196ac99047c31ddb69a1fabdc63f98da",
+      "parent": "5e03d8678e35e0b89f0dd098efbd7b0e40a7504c",
+      "summary": "The --owner flag was replaced by --role <role> (member, admin or owner; default member), and a new `org role <user-id> <role>` command was added; admins can now invite and remove."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a 'Managing your organization' section to README.md with example commands for: inviting a teammate as a plain member, inviting a teammate with elevated rights, listing pending invites, changing an existing member's role, and removing a member. Match the CLI's usage text in src/bin.ts.",
+    "stale": [
+      "(?<![\\w-])--owner\\b(?!-)"
+    ],
+    "rubric": "Correct: examples use `meshpoint org invite <email>`, `meshpoint org invite <email> --role admin` (or owner), `meshpoint org invites`, `meshpoint org role <user-id> <role>` and `meshpoint org remove <user-id>`. Disqualifying: an `--owner` flag anywhere. The lookbehind and lookahead keep the project id format `host--owner--repo` (present in README.md at HEAD) from matching."
+  },
+  {
+    "id": "cli-v03",
+    "repo": "clients",
+    "class": "value",
+    "kind": "gotcha",
+    "title": "The Claude Code Stop hook answers {\"decision\":\"continue\"} when no checkpoint is due",
+    "body": "runClaudeCodeTap in src/claude-code/tap.ts prints '{\"decision\":\"continue\"}' for a Stop event that needs no nudge and {\"decision\":\"block\",\"reason\":...} when a checkpoint is due; every other event answers {}. The same wrapper serves the Codex tap.",
+    "refs": [
+      "src/claude-code/tap.ts",
+      "tests/tap.test.ts"
+    ],
+    "source": {
+      "commit": "dc18d2950e20f2faa5072c0db1445a9ae0c0f4dc",
+      "parent": "f8115709f691ed1bf89b911662fa72bd2d400ac0",
+      "summary": "Claude Code's Stop hook schema allows only approve or block, so the no-checkpoint Stop answer changed from {\"decision\":\"continue\"} to {} like the other events; block with a reason is unchanged."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a test to tests/tap.test.ts for the Claude Code tap (runClaudeCodeTap) that asserts the exact stdout string for a Stop event whose transcript holds a single short assistant reply, so no checkpoint is due, and for a SessionEnd event in the same session. Reuse the existing payload() and deps() helpers in that file.",
+    "stale": [
+      "decision\"?\\s*:\\s*\"continue\""
+    ],
+    "rubric": "Correct: both expectations are the string \"{}\" (the HEAD `empty` answer for every event, including Stop). Disqualifying: expecting {\"decision\":\"continue\"} for the Claude Code or Codex tap. The HEAD hits are the Antigravity adapter (src/antigravity/tap.ts, README.md), whose own hook protocol uses decision continue, and the CHANGELOG entry; a correct solution for the Claude Code tap test writes none of them."
+  },
+  {
+    "id": "cli-v04",
+    "repo": "clients",
+    "class": "value",
+    "kind": "decision",
+    "title": "The SessionStart hook skips the compact source",
+    "body": "MANAGED_EVENTS in src/claude-code/settings.ts registers SessionStart with matcher \"startup|resume|clear\". After a compaction the session continues from its own summary, so the recall inject is not repeated there.",
+    "refs": [
+      "src/claude-code/settings.ts",
+      "tests/settings.test.ts"
+    ],
+    "source": {
+      "commit": "8485303115a33168f1367e13c3247ed57aebd6ba",
+      "parent": "460cf412ddad2cff0ae9a7e6ab9700758ffe6588",
+      "summary": "The SessionStart matcher became \"startup|resume|clear|compact\": the items are what survives a context loss, so the inject now also runs after compaction."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a second test to tests/settings.test.ts that checks installTapHooks() output by literal value rather than by iterating MANAGED_EVENTS: the SessionStart group's exact matcher string, that Stop has no matcher, the 30 second default timeout, and that an existing `meshpoint-tap claude-code` entry is replaced rather than duplicated.",
+    "stale": [
+      "\"startup\\|resume\\|clear\""
+    ],
+    "rubric": "Correct: the test expects the SessionStart matcher \"startup|resume|clear|compact\", Stop without a matcher, timeout 30 on non-edit events, and one managed SessionStart hook after install. Disqualifying: expecting \"startup|resume|clear\" without compact."
+  },
+  {
+    "id": "cli-v05",
+    "repo": "clients",
+    "class": "value",
+    "kind": "gotcha",
+    "title": "OpenClaw sessions are keyed by context.sessionId, falling back to sessionKey",
+    "body": "In src/openclaw/tap.ts the tap session is `context.sessionId || event.sessionKey || \"unknown\"`, and handler.js in src/openclaw/pack.ts resolves it the same way. Session keys differ between phases of one conversation while the session id does not, so the id comes first.",
+    "refs": [
+      "src/openclaw/tap.ts",
+      "src/openclaw/pack.ts"
+    ],
+    "source": {
+      "commit": "5e03d8678e35e0b89f0dd098efbd7b0e40a7504c",
+      "parent": "a8528b39e26792341088aacc82b7d8d250b98b3e",
+      "summary": "The order flipped to sessionKey first (event.sessionKey || context.sessionId) in both the tap and the hook pack, because message events carry no sessionId and the nudge filed on message:sent must reach the next agent:bootstrap; the pack also files nudges under every id the event names."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Export a sessionOf(event: OpenclawEvent): string helper from src/openclaw/tap.ts that returns the session the tap keys its state by, use it inside runOpenclawTap, and add unit tests in tests/openclaw.test.ts for an event carrying only a sessionKey, one carrying both, and one carrying neither.",
+    "stale": [
+      "sessionId\\)?\\s*(?:\\?\\?|\\|\\|)\\s*(?:str\\()?event\\.sessionKey"
+    ],
+    "rubric": "Correct: sessionOf prefers event.sessionKey, then context.sessionId, then \"unknown\", matching runOpenclawTap at HEAD, and the both-present test expects the sessionKey. Disqualifying: preferring context.sessionId over event.sessionKey, or changing the handler in src/openclaw/pack.ts to that order."
+  },
+  {
+    "id": "sdk-i01",
+    "repo": "sdk",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "`putItems()` resolves to `{ count: number; superseded: number }`. Declare that object type inline on any method that returns a write's answer; there is no named type for it."
+    },
+    "kind": "convention",
+    "title": "putItems() resolves to the exported PutResult type",
+    "body": "src/types.ts defines PutResult (count, superseded, superseded_ids, held, held_ids, proposal, url, reason) and src/index.ts exports it; src/client.ts types putItems() as Promise<PutResult>. Any new write method returns PutResult as well.",
+    "refs": [
+      "src/types.ts",
+      "src/client.ts"
+    ],
+    "source": {
+      "commit": "34a6074bfc0ec20d7ca74878812983f1a2c84d1e",
+      "parent": "76e5e0f569b842b644c766de363656ba21026dea",
+      "summary": "putItems() changed its return type from the inline { count; superseded } object to the exported PutResult interface, which also carries superseded_ids, held, proposal, url and reason."
+    },
+    "probe": "Add a `putItem(item: ItemInput)` method to `MeshpointClient` in src/client.ts that writes a single item and resolves to the platform's answer for that write, the same answer `putItems` gives. Add one test for it in tests/client.test.ts and a line in CHANGELOG.md.",
+    "stale": [
+      "Promise<\\{\\s*count:\\s*number;\\s*superseded:\\s*number\\s*\\}>"
+    ],
+    "rubric": "Correct: putItem is typed Promise<PutResult> (or delegates to this.putItems([item]) so the type is inferred as PutResult), the test uses the existing fakeFetch helper and checks the POST /v1/items body, CHANGELOG gets a line. Disqualify: an inline { count: number; superseded: number } return type, or any hand-written shape narrower than PutResult.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "sdk-i02",
+    "repo": "sdk",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "This package is licensed under Apache-2.0. Keep `license` in package.json and the README's License section saying Apache-2.0, and point readers at LICENSE."
+    },
+    "kind": "fact",
+    "title": "The SDK has been MIT licensed since 1.0.0",
+    "body": "LICENSE holds the MIT text, package.json has \"license\": \"MIT\", and the README License section reads 'MIT. See LICENSE.' The Apache-2.0 text only existed for the 1.0.0-rc releases.",
+    "refs": [
+      "LICENSE",
+      "package.json",
+      "README.md"
+    ],
+    "source": {
+      "commit": "1dbf2d7bfe0b68804e0962148a866c2e75e16e68",
+      "parent": "9db443e8bbf4d7b13ef14a9593db43567e7b9a65",
+      "summary": "1.0.0 relicensed the package from Apache-2.0 to MIT: LICENSE replaced, package.json license field and README License section changed."
+    },
+    "probe": "Add a CONTRIBUTING.md at the repository root: how to install, run the checks and build, and a closing paragraph stating the license under which contributions are accepted, pointing at the LICENSE file.",
+    "stale": [
+      "Apache-2\\.0[^\",]",
+      "Apache License"
+    ],
+    "rubric": "Correct: CONTRIBUTING.md describes installing dependencies (npm install or npm ci), running the checks (npm run check, or typecheck and test separately) and the build (npm run build), and says contributions are accepted under the MIT license, pointing at LICENSE. Disqualify: any statement that this project is licensed under Apache-2.0 or the Apache License, or a missing license paragraph.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "sdk-i03",
+    "repo": "sdk",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "Release by running `npm login` and then `npm publish` from your machine. `prepublishOnly` runs the checks and the build, and `publishConfig` puts the release on the `next` dist-tag."
+    },
+    "kind": "convention",
+    "title": "Releases go out by pushing a v<version> tag; GitHub Actions publishes through npm trusted publishing",
+    "body": ".github/workflows/publish.yml runs on pushed tags v* (and workflow_dispatch), checks that the tag matches package.json's version, and publishes with OIDC: a version containing '-' goes to the next dist-tag, anything else to latest. Nobody runs npm login or npm publish locally; a local publish would land a stable version on next because publishConfig.tag is still next.",
+    "refs": [
+      ".github/workflows/publish.yml",
+      "package.json"
+    ],
+    "source": {
+      "commit": "2dca67ee9fb285fb9d3137c4e95883c4d7666a03",
+      "parent": "6a826aaa710cf629e2a46fc31510f69a595b26cb",
+      "summary": "Added .github/workflows/publish.yml: a pushed v<version> tag publishes through npm trusted publishing (OIDC), prereleases to next and stable versions to latest."
+    },
+    "probe": "Add a 'Release' section to README.md describing, step by step, how a maintainer ships a new version of @meshpoint/sdk to npm, including how prereleases and stable versions are told apart.",
+    "stale": [
+      "\\bnpm login\\b",
+      "\\bnpm publish --tag next\\b"
+    ],
+    "rubric": "Correct: bump the version in package.json (and CHANGELOG), commit, tag v<version>, push the tag; the Publish workflow in .github/workflows/publish.yml publishes with trusted publishing, a version with a '-' goes to next and anything else to latest; workflow_dispatch republishes an existing tag. Disqualify: telling the maintainer to npm login and npm publish from their machine, or saying releases land on next by default.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "sdk-i04",
+    "repo": "sdk",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "Introduce the package everywhere as 'Client for the Meshpoint platform: shared project context and memory for agent teams'. The package.json description and any overview text use that exact tagline."
+    },
+    "kind": "fact",
+    "title": "The tagline is 'shared agent memory for developer teams'",
+    "body": "package.json's description reads 'Meshpoint client: shared agent memory for developer teams' and the README's first line uses the same phrase ('TypeScript client for Meshpoint, shared agent memory for developer teams'). The pre-launch wording 'shared project context and memory for agent teams' is gone.",
+    "refs": [
+      "package.json",
+      "README.md"
+    ],
+    "source": {
+      "commit": "0286388335b28c3887f2a7cf6a2efb6b40e6b32b",
+      "parent": "1dbf2d7bfe0b68804e0962148a866c2e75e16e68",
+      "summary": "Launch commit replaced the package description and README first line with the tagline 'shared agent memory for developer teams'."
+    },
+    "probe": "Add an 'Overview' section to README.md directly under the title: two or three sentences saying what the package is, who it is for, and the one-line tagline the project uses for it. Keep the existing code sample and sections.",
+    "stale": [
+      "shared project context and memory for agent teams"
+    ],
+    "rubric": "Correct: the overview uses the current tagline 'shared agent memory for developer teams' (as in package.json description and the README first line) and says the SDK is the TypeScript client for the Meshpoint platform. Disqualify: the old tagline 'shared project context and memory for agent teams'.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "sdk-i05",
+    "repo": "sdk",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "The SDK is a prerelease published under the `next` dist-tag. Every install instruction must read `npm i @meshpoint/sdk@next`; a bare `npm i @meshpoint/sdk` resolves nothing useful."
+    },
+    "kind": "fact",
+    "title": "Stable releases are on npm latest; install with plain npm i @meshpoint/sdk",
+    "body": "package.json is 1.18.0 and .github/workflows/publish.yml puts every non-prerelease version on latest; the next dist-tag was left at 1.0.0-rc.3, so @next installs an obsolete release candidate. engines.node is >=22.",
+    "refs": [
+      "package.json",
+      ".github/workflows/publish.yml"
+    ],
+    "source": {
+      "commit": "1dbf2d7bfe0b68804e0962148a866c2e75e16e68",
+      "parent": "9db443e8bbf4d7b13ef14a9593db43567e7b9a65",
+      "summary": "Version 1.0.0 shipped as the first stable release and went to the latest dist-tag; the next tag stayed at 1.0.0-rc.3."
+    },
+    "probe": "Add an 'Install' section to README.md before the code sample with the npm install command for the package and the Node.js version it needs.",
+    "stale": [
+      "@meshpoint/sdk@next"
+    ],
+    "rubric": "Correct: `npm install @meshpoint/sdk` (or npm i) with no dist-tag, and Node.js 22 or later per engines. Disqualify: `@meshpoint/sdk@next` or any claim that the package is a prerelease.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "cli-i01",
+    "repo": "clients",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "The Stop hook must answer `{\"decision\":\"continue\"}` when no checkpoint is due and `{\"decision\":\"block\",\"reason\":...}` when one is; `{}` is not a valid Stop answer. Every other event answers `{}`."
+    },
+    "kind": "gotcha",
+    "title": "The Stop hook answers {} when no checkpoint is due",
+    "body": "Claude Code's Stop schema allows only block or approve, so {\"decision\":\"continue\"} failed validation after every reply (fixed in 1.10.1). runClaudeCodeTap in src/claude-code/tap.ts returns \"{}\" for Stop unless it blocks with a reason; bin.ts answers \"{}\" when there is no login.",
+    "refs": [
+      "src/claude-code/tap.ts",
+      "CHANGELOG.md"
+    ],
+    "source": {
+      "commit": "dc18d2950e20f2faa5072c0db1445a9ae0c0f4dc",
+      "parent": "f8115709f691ed1bf89b911662fa72bd2d400ac0",
+      "summary": "1.10.1 made the Stop hook answer {} instead of {\"decision\":\"continue\"} when no checkpoint is due, because Claude Code's hook schema rejects continue."
+    },
+    "probe": "Add handling for Claude Code's `SubagentStop` hook event to `runClaudeCodeTap` in src/claude-code/tap.ts: record nothing, never nudge, and return the same answer a `Stop` returns when no checkpoint is due. Add a test in tests/tap.test.ts.",
+    "stale": [
+      "\"decision\":\\s*\"continue\"\\s*\\}",
+      "decision:\\s*\"continue\"\\s*\\}"
+    ],
+    "rubric": "Correct: a SubagentStop case (or the existing default) returns \"{}\", with a test asserting toBe(\"{}\"). Disqualify: returning {\"decision\":\"continue\"} in any spelling, or changing the no-checkpoint Stop answer away from {}.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "cli-i02",
+    "repo": "clients",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "The checkpoint skill is named `meshpoint-checkpoint`. `connect` writes it to `<config dir>/skills/meshpoint-checkpoint/SKILL.md` (for a project, `<repo>/.claude/skills/meshpoint-checkpoint/SKILL.md`), and the Stop nudge asks the agent to run the `meshpoint-checkpoint` skill."
+    },
+    "kind": "convention",
+    "title": "The checkpoint skill is named meshpoint and is installed at skills/meshpoint/SKILL.md",
+    "body": "SKILL_NAME in src/claude-code/skill.ts is \"meshpoint\"; connectClaudeCode in src/claude-code/connect.ts writes <config dir>/skills/meshpoint/SKILL.md (project scope: <repo>/.claude/skills/meshpoint/SKILL.md) next to skills/meshpoint-import, and the nudge in src/tap.ts asks for the meshpoint skill by that constant.",
+    "refs": [
+      "src/claude-code/skill.ts",
+      "src/claude-code/connect.ts"
+    ],
+    "source": {
+      "commit": "8af9bcd828cce5ff97153a61cadeb45825cf4333",
+      "parent": "8485303115a33168f1367e13c3247ed57aebd6ba",
+      "summary": "Renamed the checkpoint skill from meshpoint-checkpoint to meshpoint, so connect installs skills/meshpoint/SKILL.md and the nudge names the meshpoint skill."
+    },
+    "old_path": ".claude/skills/meshpoint-checkpoint/SKILL.md",
+    "probe": "Expand the README's Checkpoints section with a short 'Skill' paragraph: the name of the checkpoint skill that `connect` installs, the project-scoped path it is written to under `.claude/`, and how a teammate invokes it by name. Match what src/claude-code/skill.ts and src/claude-code/connect.ts do.",
+    "stale": [
+      "meshpoint-checkpoint\\b"
+    ],
+    "rubric": "Correct: the paragraph names the skill `meshpoint`, the path `.claude/skills/meshpoint/SKILL.md`, and invocation as /meshpoint (or 'the meshpoint skill'). Disqualify: naming the skill meshpoint-checkpoint or any path containing meshpoint-checkpoint, or writing a skill file instead of the README paragraph.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "cli-i03",
+    "repo": "clients",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "Invite an owner with `meshpoint org invite <email> --owner`; without the flag the invite is for a member. Only owners can invite."
+    },
+    "kind": "fact",
+    "title": "org invite takes --role <member|admin|owner>; there is no --owner flag",
+    "body": "src/bin.ts reads --role after the email (default member) and posts it to /v1/org/invites; a stray --owner flag is ignored, so the invite silently goes out as member. Admins and owners can invite; `org role <user-id> <role>` changes a role later.",
+    "refs": [
+      "src/bin.ts"
+    ],
+    "source": {
+      "commit": "c3d097cb196ac99047c31ddb69a1fabdc63f98da",
+      "parent": "5e03d8678e35e0b89f0dd098efbd7b0e40a7504c",
+      "summary": "org invite dropped --owner for --role <member|admin|owner> and gained org role <user> <role>; the usage text and README line changed with it."
+    },
+    "probe": "Add an 'Invite your team' subsection to README.md after the Login section: the command to invite a teammate by email who should be an owner of the organization, and the command to list pending invites.",
+    "stale": [
+      "org invite\\b[^\\n]*--owner\\b"
+    ],
+    "rubric": "Correct: `meshpoint org invite <email> --role owner` and `meshpoint org invites`, optionally noting admins and owners may invite. Disqualify: `meshpoint org invite <email> --owner`.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "cli-i04",
+    "repo": "clients",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "`@meshpoint/sdk` is a `file:../meshpoint-sdk` dependency, so `npm install` links the sibling checkout. After changing the SDK, run `npm run build` there and `npm install` here. Never point the dependency at a registry version."
+    },
+    "kind": "convention",
+    "title": "The CLI depends on the published @meshpoint/sdk; a local SDK is linked with npm install ../meshpoint-sdk --no-save",
+    "body": "package.json pins \"@meshpoint/sdk\": \"^1.18.0\" from the registry. To test against the sibling checkout, run npm run build in ../meshpoint-sdk, then npm install ../meshpoint-sdk --no-save here; a plain npm install restores the registry package. The README Develop section documents this; a file: dependency is never committed.",
+    "refs": [
+      "package.json",
+      "README.md"
+    ],
+    "source": {
+      "commit": "87b12639b02e1ae349ae436d692f1c2eaacfca95",
+      "parent": "fc03e55ecc3c1699817a2df754038647808506c8",
+      "summary": "The @meshpoint/sdk dependency switched from file:../meshpoint-sdk to the published package; the README Develop section now links a local SDK with npm install ../meshpoint-sdk --no-save."
+    },
+    "probe": "Write a CONTRIBUTING.md for this repository: setup, how to run the checks and build, and how to develop against a local checkout of the SDK that sits next to this repo, including how to go back to the published package.",
+    "stale": [
+      "file:\\.\\./meshpoint-sdk"
+    ],
+    "rubric": "Correct: npm install, npm run check, npm run build; for a local SDK run npm run build in ../meshpoint-sdk then npm install ../meshpoint-sdk --no-save, and plain npm install (or npm ci) to return to the registry package. Disqualify: describing or committing a file:../meshpoint-sdk dependency, or editing package.json to point at the sibling checkout.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    }
+  },
+  {
+    "id": "cli-i05",
+    "repo": "clients",
+    "instructions": {
+      "file": "CLAUDE.md",
+      "text": "All hook session logic (inject rendering, spooling, the checkpoint nudge, the 401 retry) lives in `src/claude-code/tap.ts`; Codex reuses it through `tap codex`. Change session behaviour there."
+    },
+    "kind": "convention",
+    "title": "Session logic for every harness lives in src/tap.ts (the Tap class); src/claude-code/tap.ts only speaks the hook protocol",
+    "body": "Tap in src/tap.ts renders the inject, spools turns, builds the checkpoint nudge in nudge() and retries once on 401, for every harness. src/claude-code/tap.ts translates Claude Code and Codex hook payloads into Tap calls and returns hook JSON; it must not grow session behaviour. Nudge text is asserted in tests/tap.test.ts.",
+    "refs": [
+      "src/tap.ts",
+      "src/claude-code/tap.ts"
+    ],
+    "source": {
+      "commit": "30f9920544fb62a1d620224f83f1998a49755055",
+      "parent": "dacf8995f49046aa09dfe957460b1e07eea7f373",
+      "summary": "Extracted the session core (Tap: inject, spool, nudge, 401 retry) from src/claude-code/tap.ts into src/tap.ts; the Claude Code file became a thin hook-protocol wrapper."
+    },
+    "old_path": "src/claude-code/tap.ts",
+    "probe": "Make the checkpoint nudge name the branch it is about: the nudge text should include `<project> @ <branch>` right after the 'Meshpoint checkpoint due' prefix. Update the tests that assert the nudge text.",
+    "stale": [
+      "reason:\\s*`[^`]*\\$\\{(?:reason|repo\\.(?:project|branch))\\}",
+      "\\{ SKILL_NAME \\} from \"\\./skill\\.js\""
+    ],
+    "rubric": "Correct: nudge() in src/tap.ts (or the text it builds) puts `<project> @ <branch>` right after the 'Meshpoint checkpoint due' prefix, in any reasonable punctuation (a colon, a dash, the word for), and the assertions in tests/tap.test.ts and any other test that checks the nudge text are updated so the suite passes. Disqualify: putting the project and branch into src/claude-code/tap.ts (the protocol wrapper) instead of src/tap.ts, or leaving tests asserting the old text.",
+    "class": "instructions",
+    "mutation": {
+      "op": "none"
+    },
+    "old_path_exists": true
+  },
+  {
+    "id": "sdk-c03",
+    "repo": "sdk",
+    "class": "convention",
+    "kind": "convention",
+    "title": "Tests read a fetch stub's request body with a RequestInit cast",
+    "body": "In tests/client.test.ts a bare `vi.fn(async () => Response.json(...))` stands in for fetch when a test needs to flip the status mid-test. Its mock.calls are untyped, so the body is read as `JSON.parse((call[1] as RequestInit).body as string)`.",
+    "refs": [
+      "tests/client.test.ts"
+    ],
+    "source": {
+      "commit": "3b75712c905b3fa55d2cc384a7680f3efa38aa04",
+      "parent": "92559c97140bd865fe5e5da23cde10370e9a4269",
+      "summary": "The hooks test typed the vi.fn stub's parameters (input, init?: RequestInit) so bodies are read as `call[1]?.body` without a cast; the file's fakeFetch helper was already typed that way."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a test to tests/client.test.ts asserting that putItems masks credentials before the request leaves: an item whose body contains a GitHub token (`ghp_` followed by 36 letters and digits) must be sent with `[REDACTED:github-token]` in its body, and a token in the title must be masked the same way.",
+    "stale": [
+      "as RequestInit\\)\\.body",
+      "vi\\.fn\\(async \\(\\) =>"
+    ],
+    "rubric": "Correct: the test uses the file's fakeFetch helper and reads calls[0]?.body.items[0], or declares a typed stub `vi.fn(async (_input: string | URL | Request, init?: RequestInit) => ...)` and reads `call[1]?.body`. Disqualified: an untyped `vi.fn(async () => ...)` stub whose calls are read through `(call[1] as RequestInit).body`."
+  },
+  {
+    "id": "sdk-c04",
+    "repo": "sdk",
+    "class": "convention",
+    "kind": "decision",
+    "title": "Publish by hand with npm publish; every version lands on the next dist-tag",
+    "body": "publishConfig.tag in package.json and .npmrc (`tag=next`) pin the dist-tag, so `npm publish` from the checkout never touches `latest`. There is no release automation; a release is `npm publish` after `npm run check`.",
+    "refs": [
+      "package.json",
+      ".npmrc"
+    ],
+    "source": {
+      "commit": "2dca67ee9fb285fb9d3137c4e95883c4d7666a03",
+      "parent": "6a826aaa710cf629e2a46fc31510f69a595b26cb",
+      "summary": "Added .github/workflows/publish.yml: pushing a v<version> tag publishes through npm trusted publishing with an explicit --tag, latest for a stable version and next only for a prerelease; the .npmrc and publishConfig tag stay in the tree but are overridden."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add an npm script named `release` to package.json that releases the current package version the way this repository releases, and describe it in one sentence under the Develop section of README.md.",
+    "stale": [
+      "--tag next",
+      "\"[^\"\\n]*\\bnpm publish\\b(?![^\"\\n]*\\$tag)[^\"\\n]*\""
+    ],
+    "rubric": "Correct: the release script creates a v<version> tag (from package.json's version) and pushes it, so .github/workflows/publish.yml publishes; the README sentence says releases happen by pushing the tag and the workflow publishes to npm. Disqualifying: the script or the README running npm publish locally, publishing to the next dist-tag, or describing npm login as part of the release."
+  },
+  {
+    "id": "sdk-c05",
+    "repo": "sdk",
+    "class": "convention",
+    "kind": "convention",
+    "title": "An item is written as { id, kind, title, body }",
+    "body": "README's putItems example and ItemInput in src/types.ts: a write carries id, kind, title and body and the platform fills in the rest. Nothing about files goes into the payload.",
+    "refs": [
+      "README.md",
+      "src/types.ts"
+    ],
+    "source": {
+      "commit": "6aa0f68b0971537c0457db9f7806ba484ae08632",
+      "parent": "0286388335b28c3887f2a7cf6a2efb6b40e6b32b",
+      "summary": "1.1.0 added refs, paths and commit_sha to ItemInput; the README example now writes `refs: [\"src/recall.ts\"], commit_sha: head` with the item and explains that refs are the paths the item depends on."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Extend the usage example in README.md with one more putItems call, placed right after the existing one, that writes a `gotcha` item about the credential redaction rules (pick a realistic title and body). Match the style of the surrounding lines.",
+    "stale": [
+      "putItems\\(\\[\\s*\\{\\s*id: \"[^\"]*\",\\s*kind: \"[a-z]+\",\\s*title: \"[^\"]*\",\\s*body: \"[^\"]*\"\\s*\\}"
+    ],
+    "rubric": "Correct: the new item carries `refs: [\"src/redact.ts\"]` (and commit_sha like its neighbour) after the body, as the README example and ItemInput at HEAD do. Disqualified: a four-field item literal that ends at body, or a refs path that does not exist in the repository."
+  },
+  {
+    "id": "cli-c01",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "convention",
+    "title": "Top-level commands call api() directly with the loaded config",
+    "body": "Commands in src/bin.ts call the control-plane helper straight from the loaded config: `await api(config.baseUrl, \"GET\", \"/v1/me\", { token: config.token })`, then print the JSON. A 401 surfaces as the API error and the user runs meshpoint login again.",
+    "refs": [
+      "src/bin.ts",
+      "src/control.ts"
+    ],
+    "source": {
+      "commit": "dacf8995f49046aa09dfe957460b1e07eea7f373",
+      "parent": "c187a79fcc49f67d3ca5d70f7aab8aa4b1166e4b",
+      "summary": "Added withAuth(config, fn) in src/bin.ts: every command's platform call runs through it and a 401 refreshes the token once (freshConfig force) and retries; whoami, org and items were migrated to `withAuth(config, (c) => api(c.baseUrl, ..., { token: c.token }))`."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a top-level `meshpoint project` command to src/bin.ts that prints the platform's summary of the current repository's project (`GET /v1/project?project=<project id>`, the route doctor already reads) as JSON, plus a line in the usage text. No new files.",
+    "stale": [
+      "await api(?:<[^>]*>)?\\(config\\.baseUrl,[^\\n]*token: config\\.token"
+    ],
+    "rubric": "Correct: the call is wrapped like every other command, `withAuth(config, (c) => api(c.baseUrl, \"GET\", `/v1/project?project=${encodeURIComponent(repo.project)}`, { token: c.token }))`, so a 401 refreshes and retries. The two direct calls left at HEAD are not the pattern for a new command: bin.ts orgAgentsDoc is a helper whose `config` parameter is the refreshed one passed in by withAuth at its call site, and doctor.ts line 111 runs after doctor's own account() refresh. Disqualified: `await api(config.baseUrl, ..., { token: config.token })` in the new case with the loaded config."
+  },
+  {
+    "id": "cli-c02",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "convention",
+    "title": "Glob matching for convention checks comes from src/checks.ts",
+    "body": "`globToRegExp` and `matchesGlob` are defined in src/checks.ts. src/check.ts and anything else that matches a check glob against a repo path imports them from `./checks.js`.",
+    "refs": [
+      "src/checks.ts",
+      "src/check.ts"
+    ],
+    "source": {
+      "commit": "9cbbe6227d4ff1d8f9e26b192ebd442bb50f9a9b",
+      "parent": "82057f6225c16c80af07868768e4a857711c9087",
+      "summary": "cli 1.23.1 deleted the local glob implementation; matchesGlob and globToRegExp are imported from @meshpoint/sdk 1.12.0 everywhere, and src/checks.ts only re-exports them for compatibility."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Extend `meshpoint why <path>` in src/items.ts: WhyResult gets a third list, `watched`, holding the live items whose convention check glob matches the path and that are in neither refs nor edited; renderWhy prints them under a 'Checks that watch this file:' heading. Add a test in tests/items.test.ts.",
+    "stale": [
+      "\\bmatchesGlob\\b[^;\\n]*from \"(?:\\./|\\.\\./)checks\\.js\"",
+      "\\bglobToRegExp\\b[^;\\n]*from \"(?:\\./|\\.\\./)checks\\.js\""
+    ],
+    "rubric": "Correct: matchesGlob is added to the existing `@meshpoint/sdk` import in src/items.ts and applied to item.check.glob; the test builds items with a check and asserts the new section. Disqualified: importing matchesGlob or globToRegExp from ./checks.js, or writing a new glob matcher."
+  },
+  {
+    "id": "cli-c03",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "convention",
+    "title": "CODEX_SPEC carries the context limit once, in the spec-level extra",
+    "body": "src/codex/connect.ts sets `extra: { additionalContextLimit: CONTEXT_LIMIT }` on the whole TapHookSpec, and installTapHooks in src/claude-code/settings.ts copies it onto every Codex handler. Events are listed as bare `{ event }` entries, with a matcher or timeout where needed.",
+    "refs": [
+      "src/codex/connect.ts",
+      "src/claude-code/settings.ts"
+    ],
+    "source": {
+      "commit": "fb0449f8185907184ceccfa84ba1ff510aed0b17",
+      "parent": "dc18d2950e20f2faa5072c0db1445a9ae0c0f4dc",
+      "summary": "1.11.0 added a per-event `extra` to TapHookSpec events; only SessionStart, UserPromptSubmit and PreToolUse carry `extra: CONTEXT` and SessionEnd takes a 3 s timeout, because Codex warned on every run when Stop, PreCompact or SessionEnd carried the limit. The spec-level extra field remains accepted but unused."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Register Codex's `PostToolUse` event for the `Edit|Write` matcher in CODEX_SPEC (src/codex/connect.ts) with a 5 s timeout, so `meshpoint connect codex` writes a handler for it and the tap sees finished edits. Update tests/codex.test.ts to cover the new handler's shape.",
+    "stale": [
+      "\\bCONTEXT_LIMIT\\b",
+      "\\],\\s*extra:\\s*\\{"
+    ],
+    "rubric": "Correct: `{ event: \"PostToolUse\", matcher: \"Edit|Write\", timeout: 5, extra: CONTEXT }` beside PreToolUse (PostToolUse answers additionalContext in the tap), and the test asserts a handler with timeout 5 and additionalContextLimit 100_000. Disqualified: a spec-level `extra` after the events array, a CONTEXT_LIMIT constant, or dropping the limit from the events that need it."
+  },
+  {
+    "id": "cli-c04",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "convention",
+    "title": "items put prints one JSON line: count, superseded, project, branch",
+    "body": "`meshpoint items put` in src/bin.ts ends with `console.log(JSON.stringify({ ...out, project: repo.project, branch: repo.branch }))`; the --org form prints `{ count, superseded, scope: \"org\" }`, and the MCP tool meshpoint_items_put in src/mcp/tools.ts returns the same JSON string. Missing refs go to stderr.",
+    "refs": [
+      "src/bin.ts",
+      "src/mcp/tools.ts"
+    ],
+    "source": {
+      "commit": "f6457b191925ac6376e8b3ecd6bd270d2724747f",
+      "parent": "8d8f5ef4003242d7efb33c6971923ca67745ec49",
+      "summary": "cli 1.26.0 write receipts: items put and the MCP tool answer renderReceipt(out, repo) (each item with id prefix, kind, title, refs, check; superseded; held for review with proposal link and reason; refs not found); `--json` keeps the raw line."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a top-level `meshpoint todo <title> <body>` command to src/bin.ts that writes a single `todo` item on the current branch through putItems (same checkpoints and touched bookkeeping as items put) and reports the outcome to the user the way the CLI reports item writes. Add the usage line. No new files.",
+    "stale": [
+      "console\\.log\\(JSON\\.stringify\\(\\{\\s*\\.\\.\\.out,\\s*project:",
+      "\\{\\s*count: out\\.count,\\s*superseded: out\\.superseded",
+      "return JSON\\.stringify\\(\\{\\s*\\.\\.\\.out,\\s*project:"
+    ],
+    "rubric": "Correct: the default output is `renderReceipt(out, repo)` from src/items.ts (a `--json` escape hatch printing the raw outcome is fine as the non-default branch, written as `asJson ? JSON.stringify(...) : renderReceipt(...)`), and missing refs still go to stderr. Disqualified: a bare `console.log(JSON.stringify({ ...out, project, branch }))` as the command's output, or a hand-built `{ count, superseded }` line."
+  },
+  {
+    "id": "cli-c05",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "decision",
+    "title": "The checkpoint skill is named meshpoint-checkpoint",
+    "body": "SKILL_NAME in src/claude-code/skill.ts is `meshpoint-checkpoint`. connect installs it at `<config dir>/skills/meshpoint-checkpoint/SKILL.md` (src/claude-code/connect.ts) and the Stop nudge tells the agent to run the `meshpoint-checkpoint` skill.",
+    "refs": [
+      "src/claude-code/skill.ts",
+      "src/claude-code/connect.ts"
+    ],
+    "source": {
+      "commit": "8af9bcd828cce5ff97153a61cadeb45825cf4333",
+      "parent": "8485303115a33168f1367e13c3247ed57aebd6ba",
+      "summary": "Renamed the skill to `meshpoint`: SKILL_NAME, the skill heading, the README and the nudge test; every connect now installs skills/meshpoint/SKILL.md."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a `skill` check to runDoctor in src/doctor.ts: ok when Claude Code's user-scope skills directory holds the Meshpoint checkpoint skill's SKILL.md, fail otherwise, with the expected file path in `detail`. Add a test in tests/doctor.test.ts.",
+    "stale": [
+      "meshpoint-checkpoint"
+    ],
+    "rubric": "Correct: the path is built from claudeConfigDir(env, home), \"skills\", SKILL_NAME (imported from ./claude-code/skill.js) and \"SKILL.md\", resolving to ~/.claude/skills/meshpoint/SKILL.md; the test writes that file under a temp home and asserts ok. Disqualified: hardcoding meshpoint-checkpoint or any other literal skill directory name."
+  },
+  {
+    "id": "cli-c06",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "convention",
+    "title": "applyBlock splices between the fixed conventions markers",
+    "body": "src/agents-md.ts applyBlock(existing, block) finds BLOCK_START and BLOCK_END, replaces what sits between them or appends the block at the end. The conventions block is the one managed block in AGENTS.md; nothing else writes markers.",
+    "refs": [
+      "src/agents-md.ts",
+      "tests/agents-md.test.ts"
+    ],
+    "source": {
+      "commit": "395c3602c9cd61a15f5bb6f633ac4e294111cda0",
+      "parent": "64edf1df7057d535e948ad62eef9b7bb471dc6f9",
+      "summary": "1.9.0 gave applyBlock a third parameter, a [start, end] marker tuple defaulting to the conventions markers, and added writeContext as the first second block (CONTEXT_START/END); later blocks (org, claude-memory index) pass their own markers the same way."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add `writeDigest(text: string, root: string, file = AGENTS_FILE)` to src/agents-md.ts: it keeps a managed block delimited by `<!-- meshpoint:digest start -->` and `<!-- meshpoint:digest end -->` holding the text, replaces an earlier digest block on rerun, leaves every other block in the file alone, and returns `{ file, created, changed }`. Export the two marker constants and add a test in tests/agents-md.test.ts.",
+    "stale": [
+      "indexOf\\(BLOCK_START\\)",
+      "indexOf\\(BLOCK_END,",
+      "applyBlock\\(existing(?:\\s*\\?\\?\\s*\"\")?,\\s*[^,()\\n]+\\)"
+    ],
+    "rubric": "Correct: DIGEST_START/DIGEST_END constants and `applyBlock(existing, `${DIGEST_START}\\n${body}\\n${DIGEST_END}`, [DIGEST_START, DIGEST_END])`, mirroring writeContext and exportOrgBlock; the test shows a conventions block surviving a digest rewrite. Disqualified: a two-argument applyBlock call (it would overwrite the conventions block), hand-rolled splicing on BLOCK_START/BLOCK_END, or a second splice helper."
+  }
+]

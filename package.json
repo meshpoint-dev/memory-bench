@@ -1,0 +1,13 @@
+{
+  "name": "meshpoint-memory-bench",
+  "private": true,
+  "type": "module",
+  "description": "Memory-regression benchmark: does a coding agent act on a stale memory item, and does verification change that?",
+  "license": "MIT",
+  "scripts": {
+    "validate": "node regress/validate.mjs regress/scenarios.json",
+    "bench": "node regress/run.mjs --model claude-opus-5-5",
+    "rejudge": "node regress/rejudge.mjs"
+  },
+  "engines": { "node": ">=22" }
+}
