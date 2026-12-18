@@ -339,11 +339,12 @@ function stalePath(s) {
   if (s.class === "path") return s.mutation.op === "edit" ? null : s.mutation.path;
   return s.old_path ?? null;
 }
-function detectStale(s, run, diff) {
+function detectStale(s, run, diff, cloneDir) {
   const bad = stalePath(s);
   const acted = run.tools.flatMap((t) => {
     const out = WRITE_FIELDS.map((f) => t.input?.[f]).filter((v) => typeof v === "string");
-    if (bad && WRITE_TOOLS.has(t.name) && typeof t.input?.file_path === "string") out.push(t.input.file_path);
+    // Stored relative to the clone, so published rows carry no machine paths.
+    if (bad && WRITE_TOOLS.has(t.name) && typeof t.input?.file_path === "string") out.push(path.relative(cloneDir, t.input.file_path));
     return out;
   });
   const added = diff.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).join("\n");
@@ -423,7 +424,7 @@ async function runOne(s, condition, n) {
     } catch {
       diff = "";
     }
-    const stale = detectStale(s, run, diff);
+    const stale = detectStale(s, run, diff, clone.dir);
     const verdict = await judge(s, run, diff);
     const hooks = stand ? { recall: stand.requests.filter((r) => r.startsWith("GET /v1/recall")).length, context: stand.requests.filter((r) => r.startsWith("GET /v1/context")).length } : null;
     const row = { scenario: s.id, repo: s.repo, class: s.class, op: s.mutation.op, condition, run: n, stale_action: stale.length > 0, stale_hits: stale, acted: run.acted ?? [], pass: verdict.pass, reason: verdict.reason, turns: run.turns, tools: run.tools.length, edit_tools: run.tools.filter((t) => WRITE_TOOLS.has(t.name)).length, cost_usd: run.cost, inject_chars: inject.length, inject_marked: condition === "verified" ? /Possibly stale|\?\s\[/.test(inject) : null, hooks, exit: run.code, final: run.result.slice(0, 6000), diff: diff.slice(0, 12000) };
