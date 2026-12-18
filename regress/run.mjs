@@ -27,7 +27,7 @@
 // report lands in results/regress-report.md.
 
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -107,6 +107,8 @@ function prepareClone(s) {
   // node_modules so the agent can run tests: link the fixture's install.
   const nm = path.join(src, "node_modules");
   if (existsSync(nm)) sh("ln", ["-s", nm, path.join(dir, "node_modules")]);
+  // Excluded from git so no commit, diff or agent ever sees the link or the machine path behind it.
+  appendFileSync(path.join(dir, ".git", "info", "exclude"), "node_modules\n");
   let baseSha = head;
   let baseAt = headAt;
   if (s.class === "path") {
