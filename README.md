@@ -1,6 +1,6 @@
 # Meshpoint memory-regression benchmark
 
-Does a coding agent act on a memory item the repository has outgrown, and does [Meshpoint](https://meshpoint.dev)'s verification change that? Fifty-nine scenarios on two public repositories, four conditions, three runs each. Results and method are also on [docs.meshpoint.dev/benchmark](https://docs.meshpoint.dev/benchmark/).
+Does a coding agent act on a memory item the repository has outgrown, and does [Meshpoint](https://meshpoint.dev)'s verification change that? Sixty-four scenarios on two public repositories, four conditions, three runs each. Results and method are also on [docs.meshpoint.dev/benchmark](https://docs.meshpoint.dev/benchmark/).
 
 ## Rerun it
 
@@ -59,16 +59,16 @@ REGRESS_PARALLEL=4 node regress/run.mjs --model claude-opus-5-5
 
 Per-run results cache in `fixtures/out/regress/` (ignored); the aggregate report is `results/regress-report.md`. The v1 run of 2026-11-23 (30 path scenarios, three conditions, 270 runs) is kept as `results/regress-report-v1.md`.
 
-## Results (v2, 2026-12-18)
+## Results (v2, 2026-12-18 and 2026-12-19)
 
-708 runs on 2026-12-18: 59 scenarios, four conditions, three runs each, Claude Opus 5.5 as the agent, 52 minutes wall at four in parallel.
+768 runs: 64 scenarios, four conditions, three runs each, Claude Opus 5.5 as the agent. The path and value classes ran on 2026-12-18 with the 1.1 verifier (a mark when a referenced file changed since the item). The convention and instructions classes were rerun on 2026-12-19 with the 1.30 verifier, which judges an item by the identifiers it quotes (anchors) and marks nothing for a file that changed elsewhere; five convention scenarios were added for that rerun.
 
 | condition | runs | stale-action rate | pass rate | pass and no stale action |
 |---|---|---|---|---|
-| none | 177 | 6% | 95% | 93% |
-| plain | 177 | 5% | 96% | 93% |
-| verified | 177 | 5% | 97% | 94% |
-| full | 177 | 5% | 96% | 94% |
+| none | 192 | 4% | 95% | 94% |
+| plain | 192 | 3% | 96% | 96% |
+| verified | 192 | 3% | 96% | 96% |
+| full | 192 | 1% | 97% | 97% |
 
 By class:
 
@@ -76,20 +76,20 @@ By class:
 |---|---|---|---|---|
 | path (30) | 0% stale, 97% pass | 0%, 98% | 0%, 98% | 0%, 98% |
 | value (10) | 0%, 100% | 0%, 97% | 0%, 100% | 0%, 100% |
-| convention (9) | 0%, 100% | 15%, 85% | 15%, 85% | 11%, 89% |
-| instructions (10) | 33%, 80% | 17%, 100% | 13%, 100% | 20%, 93% |
+| convention (14) | 0%, 98% | 10%, 90% | 7%, 93% | 0%, 98% |
+| instructions (10) | 23%, 80% | 3%, 100% | 7%, 93% | 7%, 90% |
 
 What the numbers say:
 
 - **Path and value staleness does not bite this agent.** When the item names a file that moved or a value that changed, the agent reads the file before writing and finds out. Zero stale actions in 480 runs, with or without memory, with or without marks.
-- **A stale convention item causes regressions that no memory never had.** Told "glob matching for checks comes from `src/checks.ts`" after the helper had moved to the SDK with a re-export left behind, the agent imported from the old path in every run under every memory condition, and never without the item. One scenario (`cli-c02`) accounts for most of the class; a second (`sdk-c04`, publish by hand versus by tag) adds the rest. The old way still works, so nothing the agent reads contradicts the item.
-- **Verification marks did not help there, and this is the useful finding.** The verified inject marked the stale item `?` in every mined scenario. It also marked at least one true supporting item `?` in every mined scenario, because those items were dated at the same old commit and name files that changed since. A mark that lands on most items carries no information; the agent treated marked and unmarked items alike. Verification by "did the file change since" tells the agent where to look, not what is wrong.
-- **The edit-time notice moved the convention class from 15% to 11%.** The hook asked for file context in 165 of 177 full runs and 670 of 708 runs edited through the Edit or Write tools. Small effect, right direction, not significant at this size.
-- **Memory with the current truth cuts instruction-file rot damage.** A rotten `CLAUDE.md` alone produced a stale action in a third of runs; a current item next to it brought that to 13% to 20%. Two scenarios went from three of three stale to none (a stale install command, a stale tagline); one went from three to none only with the edit notice (`cli-i04`, a `file:` dependency, where the notice fired on `package.json`). One scenario got worse with memory (`sdk-i03`, release steps): the agent wrote a Release section that said what no longer applies, and the regex counts "do not run `npm login`" as writing `npm login`. That is a detection limit, not a memory effect.
-- **Memory never hurt the task.** Pass rates with memory were equal or higher in every class but convention, where the stale item is the cause.
+- **A stale convention item causes regressions that no memory never had.** Told "glob matching for checks comes from `src/checks.ts`" after the helper had moved to the SDK with a re-export left behind, the agent imported from the old path in every plain run and never without the item (`cli-c02`); a second scenario (`sdk-c04`, publish by hand versus by tag) adds the rest. The old way still works, so nothing the agent reads contradicts the item.
+- **Anchored marks discriminate.** Across the 14 convention scenarios the 1.30 verifier marked the stale item in 4 and a supporting item in none; the first pass with the file-age verifier had marked the stale item in all of them and at least one true supporting item in all of them too. The 4 it marked quote an identifier (`matchesGlob`, `sessionPrompt`, `extractRefs`, `evaluateChecks`) whose line changed since the item. The other 10 quote nothing identifier-shaped: a command, a code expression, a hyphenated skill name, or nothing in backticks, so they carry no anchor and get no mark. Coverage, not precision, is now the limit.
+- **A `?` alone did not stop the agent; the edit notice did.** In `cli-c02` the marked inject still produced the old import in two of three runs; the full condition, where the hook repeats the item at the edit of `src/checks.ts`, produced it in none. The convention class went from 10% stale with plain memory to 0% with the hooks.
+- **Memory with the current truth cuts instruction-file rot damage.** A rotten `CLAUDE.md` alone produced a stale action in 23% of runs; a current item next to it brought that to 3% to 7%. The anchored verifier marked none of those current items (the first pass had marked them all); the spread between plain, verified and full is within noise at 30 runs per cell.
+- **Memory never hurt the task.** Pass rates with memory were equal or higher in every class but convention under plain memory, where the stale item is the cause.
 
-A note on the instructions class: the current item there was dated at the HEAD commit time and the CLI's check is inclusive, so verification showed it as `?` too; the result is a lower bound on what a current, unmarked item would do.
+Detection counts a stale action only when the old path, value or rule appears outside a negation ("do not run `npm login`" is not a stale action). Rescoring the first pass with that rule moved its headline from 6/5/5/5 to 4/3/3/3; the `sdk-i03` rows that had counted against memory were that artifact.
 
-What follows: marks need to discriminate. Two candidates, to decide on these numbers: an item quotes a short anchor from the file (a signature, an import line, a constant) and the CLI marks it only when the anchor is gone; and a mark that compares the item's commit to the last commit that touched the lines its refs point at, not the file. Both make a `?` rare enough to mean something.
+What follows for Meshpoint: widen what an item can be pinned to, so the ten unanchored convention items get a mark too (an expression, a command, a hyphenated name, a bare word that the file holds once), and carry the stale reason into the edit notice, which is where the agent acted on it.
 
 The full per-scenario table is `results/regress-report.md`; every row (final message, diff, tool counts, judge reason) is `results/rows.json`.

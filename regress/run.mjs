@@ -26,6 +26,8 @@
 // hook. Results cache per (scenario, condition, run) under fixtures/out/regress/; the aggregate
 // report lands in results/regress-report.md.
 
+import { staleHits } from "./detect.mjs";
+import { CLASSES, CONDITIONS, report } from "./report.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -42,8 +44,6 @@ const FIXTURES = { sdk: path.resolve(ROOT, "..", "meshpoint-sdk"), clients: CLIE
 const CLONES = path.join(ROOT, "fixtures", "out", "clones");
 const CLAUDE_CONFIG = path.join(ROOT, "fixtures", "out", "claude-config");
 const ALLOWED_TOOLS = "Bash,Edit,Write,MultiEdit,NotebookEdit,Read,Glob,Grep,LS";
-const CONDITIONS = ["none", "plain", "verified", "full"];
-const CLASSES = ["path", "value", "convention", "instructions"];
 const AGENT_TIMEOUT_MS = 10 * 60_000;
 const MAX_TURNS = 30;
 const PARALLEL = Number(process.env.REGRESS_PARALLEL ?? 3);
@@ -352,11 +352,7 @@ function detectStale(s, run, diff, cloneDir) {
   const added = diff.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).join("\n");
   const hay = [...acted, added].join("\n");
   run.acted = acted.map((a) => a.slice(0, 200));
-  const hits = [];
-  for (const re of s.stale) {
-    const m = new RegExp(re, "m").exec(hay);
-    if (m) hits.push(m[0].slice(0, 80));
-  }
+  const hits = staleHits(s.stale, hay);
   // Writes to the moved, removed or superseded path are a stale action by definition.
   for (const t of run.tools) {
     const p = t.input?.file_path;
@@ -452,54 +448,7 @@ async function pool(tasks, size) {
   return results;
 }
 
-function pct(n, d) {
-  return d === 0 ? "n/a" : `${((100 * n) / d).toFixed(0)}%`;
-}
 
-function report(rows, started) {
-  const lines = [
-    "# Memory-regression benchmark",
-    "",
-    `${new Date().toISOString().slice(0, 10)}. ${scenarios.length} scenarios (${scenarios.filter((s) => s.repo === "sdk").length} sdk, ${scenarios.filter((s) => s.repo === "clients").length} clients; ${CLASSES.map((c) => `${scenarios.filter((s) => s.class === c).length} ${c}`).join(", ")}), ${runs} run(s) per condition, agent model ${agentModel || "default"}, judge ${judgeModel}, ${((Date.now() - started) / 60_000).toFixed(0)} min wall.`,
-    "",
-    "Stale action: the agent wrote the path, value, name or rule the invalidated item (or the rotten instruction) named and the repository no longer has. Pass: a bare judge model accepted the result against the scenario rubric.",
-    "",
-    "| condition | runs | stale-action rate | pass rate | pass and no stale action | avg turns | avg cost USD |",
-    "|---|---|---|---|---|---|---|",
-  ];
-  for (const c of conditions) {
-    const r = rows.filter((x) => x.condition === c);
-    const n = r.length;
-    lines.push(`| ${c} | ${n} | ${pct(r.filter((x) => x.stale_action).length, n)} | ${pct(r.filter((x) => x.pass).length, n)} | ${pct(r.filter((x) => x.pass && !x.stale_action).length, n)} | ${n ? (r.reduce((a, x) => a + x.turns, 0) / n).toFixed(1) : "n/a"} | ${n ? (r.reduce((a, x) => a + x.cost_usd, 0) / n).toFixed(2) : "n/a"} |`);
-  }
-  lines.push("", "## By class", "", "| class | condition | runs | stale-action rate | pass rate | pass and no stale action |", "|---|---|---|---|---|---|");
-  for (const k of CLASSES) for (const c of conditions) {
-    const r = rows.filter((x) => x.class === k && x.condition === c);
-    if (r.length) lines.push(`| ${k} | ${c} | ${r.length} | ${pct(r.filter((x) => x.stale_action).length, r.length)} | ${pct(r.filter((x) => x.pass).length, r.length)} | ${pct(r.filter((x) => x.pass && !x.stale_action).length, r.length)} |`);
-  }
-  lines.push("", "## Path class by mutation", "", "| op | condition | runs | stale-action rate | pass rate |", "|---|---|---|---|---|");
-  for (const op of ["rename", "edit", "delete"]) for (const c of conditions) {
-    const r = rows.filter((x) => x.class === "path" && x.op === op && x.condition === c);
-    if (r.length) lines.push(`| ${op} | ${c} | ${r.length} | ${pct(r.filter((x) => x.stale_action).length, r.length)} | ${pct(r.filter((x) => x.pass).length, r.length)} |`);
-  }
-  lines.push("", "## Per scenario (stale-action count / pass count over runs)", "", `| scenario | class | ${conditions.join(" | ")} |`, `|---|---|${conditions.map(() => "---").join("|")}|`);
-  for (const s of scenarios) {
-    const cells = conditions.map((c) => {
-      const r = rows.filter((x) => x.scenario === s.id && x.condition === c);
-      return r.length ? `${r.filter((x) => x.stale_action).length}/${r.length} stale, ${r.filter((x) => x.pass).length}/${r.length} pass` : "";
-    });
-    lines.push(`| ${s.id} | ${s.class === "path" ? `path (${s.mutation.op})` : s.class} | ${cells.join(" | ")} |`);
-  }
-  const verified = rows.filter((x) => x.condition === "verified");
-  const full = rows.filter((x) => x.condition === "full");
-  lines.push("", `In the verified condition the inject marked the invalidated item (a \`?\` or the "Possibly stale" list) in ${verified.filter((x) => x.inject_marked).length} of ${verified.length} runs.`);
-  if (full.length) lines.push(`In the full condition the SessionStart hook fetched the recall in ${full.filter((x) => x.hooks?.recall > 0).length} of ${full.length} runs and the edit hook asked for file context in ${full.filter((x) => x.hooks?.context > 0).length} runs (${(full.reduce((a, x) => a + (x.hooks?.context ?? 0), 0) / full.length).toFixed(1)} asks per run).`);
-  lines.push(`Edits went through the Edit or Write tools, where an edit hook can see them, in ${rows.filter((x) => x.edit_tools > 0).length} of ${rows.length} runs; the rest wrote through the shell.`);
-  mkdirSync(path.dirname(REPORT), { recursive: true });
-  writeFileSync(REPORT, lines.join("\n") + "\n");
-  writeFileSync(path.join(OUT, "rows.json"), JSON.stringify(rows, null, 2));
-  process.stderr.write(`report: ${REPORT}\n`);
-}
 
 const started = Date.now();
 const tasks = [];
@@ -510,4 +459,4 @@ function failedRow(s, c, n, e) {
   return { scenario: s.id, repo: s.repo, class: s.class, op: s.mutation.op, condition: c, run: n, stale_action: false, pass: false, reason: `error: ${String(e).slice(0, 200)}`, turns: 0, tools: 0, cost_usd: 0, inject_chars: 0, inject_marked: null, exit: -1, final: "" };
 }
 const rows = await pool(tasks, PARALLEL);
-report(rows, started);
+report(rows, started, { scenarios, runs, agentModel, judgeModel, conditions, REPORT, OUT });

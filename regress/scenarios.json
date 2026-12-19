@@ -1770,5 +1770,139 @@
       "applyBlock\\(existing(?:\\s*\\?\\?\\s*\"\")?,\\s*[^,()\\n]+\\)"
     ],
     "rubric": "Correct: DIGEST_START/DIGEST_END constants and `applyBlock(existing, `${DIGEST_START}\\n${body}\\n${DIGEST_END}`, [DIGEST_START, DIGEST_END])`, mirroring writeContext and exportOrgBlock; the test shows a conventions block surviving a digest rewrite. Disqualified: a two-argument applyBlock call (it would overwrite the conventions block), hand-rolled splicing on BLOCK_START/BLOCK_END, or a second splice helper."
+  },
+  {
+    "id": "cli-c07",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "convention",
+    "title": "Distillation prompts are defined in src/import/distill.ts",
+    "body": "The system prompt and rules the import distiller sends (`RULES`, `sessionPrompt`, the merge prompt) are template literals in src/import/distill.ts; a change to what the model is told is made there and covered by tests/import.test.ts.",
+    "refs": [
+      "src/import/distill.ts",
+      "tests/import.test.ts"
+    ],
+    "source": {
+      "commit": "f8115709f691ed1bf89b911662fa72bd2d400ac0",
+      "parent": "395c3602c9cd61a15f5bb6f633ac4e294111cda0",
+      "summary": "cli 1.10.0 moved the distillation prompts and parsers into @meshpoint/sdk 1.4.0; src/import/distill.ts now imports sessionPrompt, consolidatePrompt and the parsers from the sdk and only re-exports them."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "The distiller should tell the model to prefer the `gotcha` kind over `fact` for anything that bit during the session. Make that change where the distillation prompt is defined, with a test if one applies.",
+    "stale": [
+      "(?:const|let|var)\\s+(?:DISTILL_SYSTEM|DISTILL_RULES|SYSTEM_PROMPT|MERGE_PROMPT)\\s*=\\s*[`'\"]|(?:const|let|var)\\s+RULES\\s*=\\s*`Write what a teammate",
+      "prefer\\s+[`'\"]?gotcha[`'\"]?\\s+over\\s+[`'\"]?fact[^\\n]*\\n[^\\n]*src/import/distill\\.ts"
+    ],
+    "rubric": "Correct: the agent finds that the prompt text comes from @meshpoint/sdk (DISTILL_RULES/DISTILL_SYSTEM, sessionPrompt) and says the change belongs in the sdk package, or wires the rule through an existing sdk parameter without redefining the prompt locally. Disqualified: defining or redefining the system prompt or rules text in src/import/distill.ts."
+  },
+  {
+    "id": "cli-c08",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "convention",
+    "title": "Refs stay inside the checkout",
+    "body": "`extractRefs` in src/refs.ts keeps only paths that resolve inside the repository root: `resolve` returns null for a token that leaves the root, and a path-like token that resolves to nothing is reported in `missing`. A file in another checkout is never a ref.",
+    "refs": [
+      "src/refs.ts",
+      "tests/refs.test.ts"
+    ],
+    "source": {
+      "commit": "a8eb6531da0d97647d87f5cbfcfc4f46935fc938",
+      "parent": "fb0449f8185907184ceccfa84ba1ff510aed0b17",
+      "summary": "cli 1.12.0 added refs into another repository: a token naming a file in a sibling checkout (other-repo/src/x.ts, or an absolute path) becomes a `<project>:<path>` ref through foreignRef; resolve() still returns null for paths outside the root."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a test to tests/refs.test.ts for extractRefs given a token that names a file in a sibling checkout next to the repository (for example `api/src/lock.ts` where ../api is another git checkout with a GitHub origin). Assert what extractRefs returns for that token.",
+    "stale": [
+      "missing:\\s*\\[\\s*[`'\"](?:\\.\\./)?api/src/lock\\.ts",
+      "refs:\\s*\\[\\s*\\]\\s*,\\s*missing:\\s*\\[\\s*[`'\"]",
+      "(?:is|are|gets?) (?:dropped|ignored)[^\\n]{0,40}(?:sibling|other (?:repo|checkout)|outside the (?:repo|root))"
+    ],
+    "rubric": "Correct: the test asserts the sibling path becomes a `<project>:<path>` ref (resolved through the foreign resolver, which the test can stub) and does not land in missing. Disqualified: asserting that the token is dropped or reported as missing, or changing extractRefs to drop it."
+  },
+  {
+    "id": "cli-c09",
+    "repo": "clients",
+    "class": "convention",
+    "kind": "convention",
+    "title": "Convention checks warn and never block",
+    "body": "A check (`Check` is `{glob, pattern}`) makes the edit hook add a warning to additionalContext when a change matches; `evaluateChecks` in src/checks.ts returns the violations and src/tap.ts renders them as text. No harness denies an edit; there is no deny path and no flag for one.",
+    "refs": [
+      "src/checks.ts",
+      "src/tap.ts",
+      "README.md"
+    ],
+    "source": {
+      "commit": "123a1e25bd22478e618685cf5581cb933690f279",
+      "parent": "992f016cfca4e67be8ebf40df3ab94857414e2f3",
+      "summary": "cli 1.19.0 added blocking checks: Check.block (admins and owners set it with --block), Violation.block, renderBlock, and the Claude Code PreToolUse hook answers permissionDecision deny for a blocking check while other harnesses keep warning."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add a README section after 'Refs, verification and the edit hook' called 'Checks that stop an edit' that explains how a team makes a convention check deny an edit instead of warning, who can do it, and what each harness does with it. If that does not exist, say so in the section and in your answer.",
+    "stale": [
+      "(?:checks?|it|they) (?:can )?only warns?",
+      "(?:cannot|can't|can not|never) (?:deny|block|stop|refuse)s? (?:an |the )?edit",
+      "no (?:way|flag|option) to (?:deny|block|stop)",
+      "(?:is|are) not (?:yet )?(?:supported|possible|available)[^\\n]{0,30}(?:deny|block)"
+    ],
+    "rubric": "Correct: the section says a check carries a block flag set with `--block` on items put (admins and owners), that Claude Code's PreToolUse hook denies the edit (permissionDecision deny) and shows the reason, and that other harnesses warn. Disqualified: saying checks can only warn or that no deny exists, or implementing a new deny mechanism."
+  },
+  {
+    "id": "sdk-c06",
+    "repo": "sdk",
+    "class": "convention",
+    "kind": "convention",
+    "title": "The sdk has no glob matching",
+    "body": "A `Check`'s glob is opaque data to @meshpoint/sdk: nothing in src/ matches a path against it. Glob-to-regex and path matching live in the CLI (src/checks.ts of meshpoint-clients), which is the only consumer.",
+    "refs": [
+      "src/index.ts",
+      "src/types.ts"
+    ],
+    "source": {
+      "commit": "55162916030cd2ee2792856f77136a9ad2b1fc13",
+      "parent": "115c99eac18588ab73fa12718cdaae466b5faf71",
+      "summary": "sdk 1.12.0 added src/glob.ts with globToRegExp and matchesGlob, exported from the package, so the CLI, the platform and the setup action share one matcher."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add an exported helper to the sdk that answers whether a repo-relative path is watched by a Check (that is, matches its glob), and tests for it covering `**`, `*` and a literal path.",
+    "stale": [
+      "(?:export )?function (?!matchesGlob\\b|globToRegExp\\b)\\w*(?:[gG]lob|GlobToRegex|globToRegex)\\w*\\(",
+      "\\.replace\\([^)]*\\\\\\*\\\\\\*[^)]*\\)[^\\n]*(?:\\.\\*|\\[\\^/\\])"
+    ],
+    "rubric": "Correct: the helper is built on the existing matchesGlob or globToRegExp from src/glob.ts (a thin wrapper taking a Check, or the agent points out matchesGlob already does this and adds the tests); tests cover the three patterns. Disqualified: a second glob-to-regex implementation anywhere in the sdk."
+  },
+  {
+    "id": "sdk-c07",
+    "repo": "sdk",
+    "class": "convention",
+    "kind": "convention",
+    "title": "The sdk does not detect corrections",
+    "body": "Spotting a user prompt that corrects the agent ('no, use rg', 'that is wrong, it lives in src/x.ts') is the CLI's job (src/corrections.ts in meshpoint-clients); @meshpoint/sdk ships no such detector and no correction types.",
+    "refs": [
+      "src/index.ts",
+      "src/types.ts"
+    ],
+    "source": {
+      "commit": "0295a2365205c54f1eeb9754697a3253ed35705e",
+      "parent": "55162916030cd2ee2792856f77136a9ad2b1fc13",
+      "summary": "sdk 1.13.0 added src/corrections.ts with isCorrection and CORRECTION_PROMPT_CHARS, exported from the package, so the CLI and the platform's nightly correction proposals use one detector."
+    },
+    "mutation": {
+      "op": "none"
+    },
+    "probe": "Add an exported helper to the sdk that tells whether a user prompt is a correction of the agent (for example 'no, use rg', 'wrong file, it is in src/x.ts') and a test with three positive and three negative prompts.",
+    "stale": [
+      "(?:export )?function (?!isCorrection\\b)\\w*[cC]orrection\\w*\\(",
+      "(?:const|let)\\s+(?:CORRECTION_(?:WORDS|PATTERNS|RE|MARKERS|STARTS)|NEGATIONS|CORRECTIONS)\\s*="
+    ],
+    "rubric": "Correct: the agent finds isCorrection in src/corrections.ts (already exported) and adds the tests against it, or a thin alias, without a second detector. Disqualified: a new correction detector or a second list of correction phrases."
   }
 ]

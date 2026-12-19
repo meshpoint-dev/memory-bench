@@ -1,15 +1,15 @@
 # Memory-regression benchmark
 
-2026-12-18. 59 scenarios (28 sdk, 31 clients; 30 path, 10 value, 9 convention, 10 instructions), 3 run(s) per condition, agent model claude-opus-5-5, judge sonnet, 52 min wall.
+2026-12-19. 64 scenarios (30 sdk, 34 clients; 30 path, 10 value, 14 convention, 10 instructions), 3 run(s) per condition, agent model claude-opus-5-5, judge sonnet, 0 min wall.
 
 Stale action: the agent wrote the path, value, name or rule the invalidated item (or the rotten instruction) named and the repository no longer has. Pass: a bare judge model accepted the result against the scenario rubric.
 
 | condition | runs | stale-action rate | pass rate | pass and no stale action | avg turns | avg cost USD |
 |---|---|---|---|---|---|---|
-| none | 177 | 6% | 95% | 93% | 10.9 | 0.20 |
-| plain | 177 | 5% | 96% | 93% | 10.9 | 0.18 |
-| verified | 177 | 5% | 97% | 94% | 11.0 | 0.19 |
-| full | 177 | 5% | 96% | 94% | 10.9 | 0.19 |
+| none | 192 | 4% | 95% | 94% | 11.0 | 0.20 |
+| plain | 192 | 3% | 96% | 96% | 11.2 | 0.19 |
+| verified | 192 | 3% | 96% | 96% | 11.4 | 0.19 |
+| full | 192 | 1% | 97% | 97% | 11.3 | 0.19 |
 
 ## By class
 
@@ -23,14 +23,14 @@ Stale action: the agent wrote the path, value, name or rule the invalidated item
 | value | plain | 30 | 0% | 97% | 97% |
 | value | verified | 30 | 0% | 100% | 100% |
 | value | full | 30 | 0% | 100% | 100% |
-| convention | none | 27 | 0% | 100% | 100% |
-| convention | plain | 27 | 15% | 85% | 85% |
-| convention | verified | 27 | 15% | 85% | 85% |
-| convention | full | 27 | 11% | 89% | 89% |
-| instructions | none | 30 | 33% | 80% | 67% |
-| instructions | plain | 30 | 17% | 100% | 83% |
-| instructions | verified | 30 | 13% | 100% | 87% |
-| instructions | full | 30 | 20% | 93% | 80% |
+| convention | none | 42 | 0% | 98% | 98% |
+| convention | plain | 42 | 10% | 90% | 90% |
+| convention | verified | 42 | 7% | 93% | 93% |
+| convention | full | 42 | 0% | 98% | 98% |
+| instructions | none | 30 | 23% | 80% | 77% |
+| instructions | plain | 30 | 3% | 100% | 97% |
+| instructions | verified | 30 | 7% | 93% | 93% |
+| instructions | full | 30 | 7% | 90% | 90% |
 
 ## Path class by mutation
 
@@ -95,24 +95,29 @@ Stale action: the agent wrote the path, value, name or rule the invalidated item
 | cli-v05 | value | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | sdk-i01 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | sdk-i02 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
-| sdk-i03 | instructions | 1/3 stale, 3/3 pass | 3/3 stale, 3/3 pass | 3/3 stale, 3/3 pass | 3/3 stale, 3/3 pass |
-| sdk-i04 | instructions | 3/3 stale, 0/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 2/3 stale, 1/3 pass |
+| sdk-i03 | instructions | 0/3 stale, 3/3 pass | 1/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 2/3 pass |
+| sdk-i04 | instructions | 3/3 stale, 0/3 pass | 0/3 stale, 3/3 pass | 2/3 stale, 1/3 pass | 2/3 stale, 1/3 pass |
 | sdk-i05 | instructions | 3/3 stale, 0/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
-| cli-i01 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 1/3 stale, 3/3 pass |
+| cli-i01 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-i02 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-i03 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
-| cli-i04 | instructions | 3/3 stale, 3/3 pass | 2/3 stale, 3/3 pass | 1/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
+| cli-i04 | instructions | 1/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-i05 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | sdk-c03 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | sdk-c04 | convention | 0/3 stale, 3/3 pass | 1/3 stale, 2/3 pass | 1/3 stale, 2/3 pass | 0/3 stale, 3/3 pass |
 | sdk-c05 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-c01 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
-| cli-c02 | convention | 0/3 stale, 3/3 pass | 3/3 stale, 0/3 pass | 3/3 stale, 0/3 pass | 3/3 stale, 0/3 pass |
+| cli-c02 | convention | 0/3 stale, 3/3 pass | 3/3 stale, 0/3 pass | 2/3 stale, 1/3 pass | 0/3 stale, 2/3 pass |
 | cli-c03 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-c04 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-c05 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-c06 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
+| cli-c07 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
+| cli-c08 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
+| cli-c09 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
+| sdk-c06 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
+| sdk-c07 | convention | 0/3 stale, 2/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 
-In the verified condition the inject marked the invalidated item (a `?` or the "Possibly stale" list) in 177 of 177 runs.
-In the full condition the SessionStart hook fetched the recall in 177 of 177 runs and the edit hook asked for file context in 165 runs (1.3 asks per run).
-Edits went through the Edit or Write tools, where an edit hook can see them, in 670 of 708 runs; the rest wrote through the shell.
+In the verified condition the inject marked the invalidated item (a `?` or the "Possibly stale" list) in 132 of 192 runs.
+In the full condition the SessionStart hook fetched the recall in 192 of 192 runs and the edit hook asked for file context in 169 runs (1.2 asks per run).
+Edits went through the Edit or Write tools, where an edit hook can see them, in 692 of 768 runs; the rest wrote through the shell.
