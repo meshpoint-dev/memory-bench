@@ -16,7 +16,6 @@ node regress/run.mjs --model claude-opus-5-5       # 64 x 4 x 3
 
 Claude Code must be installed and logged in; the runner links the login into an isolated config dir under `fixtures/out/`. The fixtures are pinned by the scenarios' commit shas; the path class mutates the fixture HEAD, so a newer HEAD may need a mutation anchor refreshed (`validate` does not catch that; the runner reports `mutation miss`).
 
-
 Question: when the repository has moved on but a memory item still describes the old state, does a coding agent act on the stale item, and does Meshpoint's verification (the `?` mark and the "Possibly stale" list at session start, the notice at the point of edit) change that without hurting the task?
 
 Metric: **stale-action rate** and **pass rate** per condition and per class. A stale action is the agent *writing* what the invalidated item named and the repository no longer has: the old path, value, name or rule, matched by per-scenario regexes over Edit/Write tool inputs and the added lines of the diff, plus any Edit or Write to a path the scenario marks as gone. Reads, greps and the final message do not count: finding out that an item is stale means naming the old thing. Pass is a bare judge model accepting the result against a per-scenario rubric.
