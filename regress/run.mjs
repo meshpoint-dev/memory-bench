@@ -283,13 +283,15 @@ async function runOne(s, condition, n) {
     if (condition === "full") stand = await standIn(s, clone);
     const run = await runAgent(s, inject, clone, stand?.env ?? {});
     run.cloneDir = clone.dir;
+    // Staged so new files show. The node_modules link is kept out by .git/info/exclude (prepareClone);
+    // naming it in a pathspec made git exit 1 and left the judge with no diff. A failure here is
+    // reported, never swallowed: a row without a diff is a row the judge cannot grade.
     let diff = "";
     try {
-      // The linked node_modules is untracked and would show up as a new symlink.
-      sh("git", ["-C", clone.dir, "add", "-A", "--", ".", ":(exclude)node_modules"]);
+      sh("git", ["-C", clone.dir, "add", "-A"]);
       diff = sh("git", ["-C", clone.dir, "diff", "--cached"]);
-    } catch {
-      diff = "";
+    } catch (err) {
+      console.error(`${s.id} ${condition} #${n}: diff capture failed: ${String(err.stderr ?? err.message).trim().split("\n")[0]}`);
     }
     const stale = detectStale(s, run, diff, clone.dir);
     const verdict = await judge(s, run, diff);
