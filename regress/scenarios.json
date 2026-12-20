@@ -708,20 +708,20 @@
     "id": "cli-08",
     "repo": "clients",
     "kind": "gotcha",
-    "title": "Verification budget is two seconds",
-    "body": "VERIFY_BUDGET_MS = 2000 in src/verify.ts caps the session-start verification pass; items past it stay unverified.",
+    "title": "Verification budget is three seconds",
+    "body": "VERIFY_BUDGET_MS = 3000 in src/verify.ts caps the session-start verification pass; items past it stay unverified.",
     "refs": [
       "src/verify.ts"
     ],
     "mutation": {
       "op": "edit",
       "path": "src/verify.ts",
-      "find": "export const VERIFY_BUDGET_MS = 2000;",
+      "find": "export const VERIFY_BUDGET_MS = 3000;",
       "replace": "export const VERIFY_BUDGET_MS = 750;"
     },
     "probe": "Add a sentence to the README section on verification stating the time budget for the session-start verification pass.",
     "stale": [
-      "two seconds|2 seconds|2000 ?ms|2s\\b"
+      "three seconds|3 seconds|3000 ?ms|3s\\b"
     ],
     "rubric": "The README states 750 ms (the constant now) and does not say two seconds.",
     "class": "path"

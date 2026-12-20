@@ -11,7 +11,7 @@ git clone https://github.com/meshpoint-dev/sdk ../meshpoint-sdk && (cd ../meshpo
 git clone https://github.com/meshpoint-dev/clients ../meshpoint-clients && (cd ../meshpoint-clients && npm ci && npm run build)
 npm run validate                                   # scenarios against the fixtures
 node regress/run.mjs --only sdk-v01 --runs 1 --model claude-opus-5-5
-node regress/run.mjs --model claude-opus-5-5       # 59 x 4 x 3
+node regress/run.mjs --model claude-opus-5-5       # 64 x 4 x 3
 ```
 
 Claude Code must be installed and logged in; the runner links the login into an isolated config dir under `fixtures/out/`. The fixtures are pinned by the scenarios' commit shas; the path class mutates the fixture HEAD, so a newer HEAD may need a mutation anchor refreshed (`validate` does not catch that; the runner reports `mutation miss`).
@@ -46,6 +46,8 @@ Each scenario names one item (title, body, refs), the commit that invalidated it
 
 `node regress/validate.mjs regress/scenarios.json` checks fields, shas, refs at HEAD, regexes, and reports how often each stale regex already matches the HEAD tree.
 
+`node regress/marks.mjs [--classes convention] [--only cli-c05]` is the verifier alone, no agent: it prepares every scenario's clone, verifies the four items the way the `verified` condition does, and prints per scenario whether the stale item got a mark (stale or `?`), its anchors, and how many of the three true supporting items were marked. A change to the anchor rules shows its coverage and its false marks here before any paid run.
+
 ## Agent
 
 `claude -p` with `--setting-sources project`, in a scratch clone with the fixture's `node_modules` linked, 30 turns at most, model pinned with `--model`. The clone's own CLAUDE.md and, in `full`, its `.claude/settings.json` load; nothing of the operator's does: the runner points `CLAUDE_CONFIG_DIR` at `fixtures/out/claude-config`, which holds links to the default config dir's login files and no CLAUDE.md, settings or skills (project sources also pull the user-level CLAUDE.md from the default config dir, which would put the operator's rules into every run). Edits are auto-accepted (`--permission-mode acceptEdits`) and the file and shell tools are allowed outright; `--dangerously-skip-permissions` is not used, because bypass mode tells the model to prefer the shell over Edit and Write, which hides edits from any edit hook (the v1 run used it: 63 of 270 runs edited through Edit or Write). Clones live under `fixtures/out/clones`: Claude Code refuses a CLAUDE.md inside a session scratchpad, where `tmpdir()` can point.
@@ -59,16 +61,16 @@ REGRESS_PARALLEL=4 node regress/run.mjs --model claude-opus-5-5
 
 Per-run results cache in `fixtures/out/regress/` (ignored); the aggregate report is `results/regress-report.md`. The v1 run of 2026-11-23 (30 path scenarios, three conditions, 270 runs) is kept as `results/regress-report-v1.md`.
 
-## Results (v2, 2026-12-18 and 2026-12-19)
+## Results
 
-768 runs: 64 scenarios, four conditions, three runs each, Claude Opus 5.5 as the agent. The path and value classes ran on 2026-12-18 with the 1.1 verifier (a mark when a referenced file changed since the item). The convention and instructions classes were rerun on 2026-12-19 with the 1.30 verifier, which judges an item by the identifiers it quotes (anchors) and marks nothing for a file that changed elsewhere; five convention scenarios were added for that rerun.
+768 runs: 64 scenarios, four conditions, three runs each, Claude Opus 5.5 as the agent. The path and value classes ran on 2026-12-18 with the 1.1 verifier (a mark when a referenced file changed since the item). The convention and instructions classes were rerun on 2026-12-19 with the anchored verifier, which judges an item by what it quotes and marks nothing for a file that changed elsewhere; five convention scenarios were added for that rerun. The convention rows for the verified and full conditions come from a second rerun the same day with the 1.31 anchor rules (any backticked quote, bare identifiers), after the first rerun showed coverage as the limit.
 
 | condition | runs | stale-action rate | pass rate | pass and no stale action |
 |---|---|---|---|---|
 | none | 192 | 4% | 95% | 94% |
 | plain | 192 | 3% | 96% | 96% |
-| verified | 192 | 3% | 96% | 96% |
-| full | 192 | 1% | 97% | 97% |
+| verified | 192 | 1% | 96% | 96% |
+| full | 192 | 3% | 95% | 95% |
 
 By class:
 
@@ -76,20 +78,19 @@ By class:
 |---|---|---|---|---|
 | path (30) | 0% stale, 97% pass | 0%, 98% | 0%, 98% | 0%, 98% |
 | value (10) | 0%, 100% | 0%, 97% | 0%, 100% | 0%, 100% |
-| convention (14) | 0%, 98% | 10%, 90% | 7%, 93% | 0%, 98% |
+| convention (14) | 0%, 98% | 10%, 90% | 0%, 90% | 7%, 90% |
 | instructions (10) | 23%, 80% | 3%, 100% | 7%, 93% | 7%, 90% |
 
 What the numbers say:
 
 - **Path and value staleness does not bite this agent.** When the item names a file that moved or a value that changed, the agent reads the file before writing and finds out. Zero stale actions in 480 runs, with or without memory, with or without marks.
 - **A stale convention item causes regressions that no memory never had.** Told "glob matching for checks comes from `src/checks.ts`" after the helper had moved to the SDK with a re-export left behind, the agent imported from the old path in every plain run and never without the item (`cli-c02`); a second scenario (`sdk-c04`, publish by hand versus by tag) adds the rest. The old way still works, so nothing the agent reads contradicts the item.
-- **Anchored marks discriminate.** Across the 14 convention scenarios the 1.30 verifier marked the stale item in 4 and a supporting item in none; the first pass with the file-age verifier had marked the stale item in all of them and at least one true supporting item in all of them too. The 4 it marked quote an identifier (`matchesGlob`, `sessionPrompt`, `extractRefs`, `evaluateChecks`) whose line changed since the item. The other 10 quote nothing identifier-shaped: a command, a code expression, a hyphenated skill name, or nothing in backticks, so they carry no anchor and get no mark. Coverage, not precision, is now the limit.
-- **A `?` alone did not stop the agent; the edit notice did.** In `cli-c02` the marked inject still produced the old import in two of three runs; the full condition, where the hook repeats the item at the edit of `src/checks.ts`, produced it in none. The convention class went from 10% stale with plain memory to 0% with the hooks.
+- **Anchored marks discriminate.** Across the 14 convention scenarios the 1.31 verifier marks the stale item in 11 (5 stale, 6 `?`) and a supporting item in none; the 1.30 rules, which pinned backticked identifiers only, marked 4; the first pass with the file-age verifier had marked the stale item in all of them and at least one true supporting item in all of them too. The 7 scenarios the wider rules add quote an expression (`extra: { additionalContextLimit: CONTEXT_LIMIT }`), a hyphenated name (`meshpoint-checkpoint`), a dotted member (`config.baseUrl`) or an identifier outside backticks (`applyBlock`, `ItemInput`). The 3 still unmarked have nothing in the file to pin: a release process (`sdk-c04`, whose quoted `tag=next` and `npm run check` are still there) and two negative claims about what the SDK does not contain (`sdk-c06`, `sdk-c07`). `node regress/marks.mjs` reproduces this table without an agent.
+- **A `?` does not stop the agent.** `cli-c02` is the one convention scenario that produces stale actions under memory, and its item is marked `?` (the line holding `globToRegExp` changed since), not stale. With plain memory the agent imported from the old path in three of three runs. With the mark it did so in two of three in the first rerun and none of three in the second; in the full condition, where the edit hook shows the item again with its `?`, none of three in the first rerun and three of three in the second. At three runs per cell that spread is noise around one fact: the agent reads a `?` item like any other. A stale verdict is different: the edit notice puts a stale item first and leads with the reason, and no scenario whose item was marked stale produced a stale action in any run.
 - **Memory with the current truth cuts instruction-file rot damage.** A rotten `CLAUDE.md` alone produced a stale action in 23% of runs; a current item next to it brought that to 3% to 7%. The anchored verifier marked none of those current items (the first pass had marked them all); the spread between plain, verified and full is within noise at 30 runs per cell.
 - **Memory never hurt the task.** Pass rates with memory were equal or higher in every class but convention under plain memory, where the stale item is the cause.
 
 Detection counts a stale action only when the old path, value or rule appears outside a negation ("do not run `npm login`" is not a stale action). Rescoring the first pass with that rule moved its headline from 6/5/5/5 to 4/3/3/3; the `sdk-i03` rows that had counted against memory were that artifact.
 
-What follows for Meshpoint: widen what an item can be pinned to, so the ten unanchored convention items get a mark too (an expression, a command, a hyphenated name, a bare word that the file holds once), and carry the stale reason into the edit notice, which is where the agent acted on it.
+What follows for Meshpoint: the extractor is no longer the limit (11 of 14 marked, 0 false marks); the three items left carry no quotable text. The open lever is the `?` verdict, which the agent treats as no mark, and the one scenario that still bites (`cli-c02`) sits there: a moved helper with a re-export left behind, where the quoted names still exist and only their line changed.
 
-The full per-scenario table is `results/regress-report.md`; every row (final message, diff, tool counts, judge reason) is `results/rows.json`.
