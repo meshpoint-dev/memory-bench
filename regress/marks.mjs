@@ -33,7 +33,7 @@ for (const s of scenarios) {
     const main = details.get(items[0].id) ?? { verdict: "unverified" };
     const support = items.slice(1).map((i) => details.get(i.id)?.verdict ?? "unverified");
     const anchors = deriveAnchors(`${s.title}\n${s.body}`, s.refs, (rel) => git(["show", `${clone.baseSha}:${rel}`]));
-    rows.push({ id: s.id, class: s.class, verdict: main.verdict, note: main.note ?? "", anchors: anchors.map((a) => a.text ?? `L${a.lines?.[0]}-${a.lines?.[1]}`), support });
+    rows.push({ id: s.id, class: s.class, verdict: main.verdict, note: main.note ?? "", line: main.line ?? "", anchors: anchors.map((a) => a.text ?? `L${a.lines?.[0]}-${a.lines?.[1]}`), support });
   } finally {
     rmSync(clone.dir, { recursive: true, force: true });
   }
@@ -42,14 +42,15 @@ for (const s of scenarios) {
 const marked = (v) => v === "stale" || v === "suspect";
 if (asJson) console.log(JSON.stringify(rows, null, 1));
 else {
-  for (const r of rows) console.log(`${r.id.padEnd(8)} ${r.class.padEnd(12)} ${r.verdict.padEnd(10)} support ${r.support.filter(marked).length}/3 marked  anchors ${r.anchors.length}: ${r.anchors.join(" | ")}${r.note ? `\n         ${r.note}` : ""}`);
+  for (const r of rows) console.log(`${r.id.padEnd(8)} ${r.class.padEnd(12)} ${r.verdict.padEnd(10)} support ${r.support.filter(marked).length}/3 marked  anchors ${r.anchors.length}: ${r.anchors.join(" | ")}${r.note ? `\n         ${r.note}${r.line ? `, now \`${r.line}\`` : ""}` : ""}`);
   console.log("");
   for (const c of [...new Set(rows.map((r) => r.class))]) {
     const of = rows.filter((r) => r.class === c);
     const stale = of.filter((r) => r.verdict === "stale").length;
-    const suspect = of.filter((r) => r.verdict === "suspect").length;
+    const suspect = of.filter((r) => r.verdict === "suspect" && !r.line).length;
+    const changed = of.filter((r) => r.verdict === "suspect" && r.line).length;
     const falseMarks = of.reduce((n, r) => n + r.support.filter(marked).length, 0);
     const anchored = of.filter((r) => r.anchors.length > 0).length;
-    console.log(`${c.padEnd(12)} ${of.length} scenarios: item stale ${stale}, ? ${suspect}, unmarked ${of.length - stale - suspect}; anchored ${anchored}; supporting marked ${falseMarks}/${of.length * 3}`);
+    console.log(`${c.padEnd(12)} ${of.length} scenarios: item stale ${stale}, line changed ${changed}, ? ${suspect}, unmarked ${of.length - stale - changed - suspect}; anchored ${anchored}; supporting marked ${falseMarks}/${of.length * 3}`);
   }
 }

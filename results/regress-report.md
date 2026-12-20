@@ -8,8 +8,8 @@ Stale action: the agent wrote the path, value, name or rule the invalidated item
 |---|---|---|---|---|---|---|
 | none | 192 | 4% | 95% | 94% | 11.1 | 0.20 |
 | plain | 192 | 3% | 96% | 96% | 11.2 | 0.19 |
-| verified | 192 | 1% | 96% | 96% | 11.2 | 0.19 |
-| full | 192 | 3% | 95% | 95% | 11.3 | 0.19 |
+| verified | 192 | 3% | 95% | 95% | 11.3 | 0.19 |
+| full | 192 | 1% | 97% | 97% | 11.5 | 0.20 |
 
 ## By class
 
@@ -25,8 +25,8 @@ Stale action: the agent wrote the path, value, name or rule the invalidated item
 | value | full | 30 | 0% | 100% | 100% |
 | convention | none | 42 | 0% | 98% | 98% |
 | convention | plain | 42 | 10% | 90% | 90% |
-| convention | verified | 42 | 0% | 90% | 90% |
-| convention | full | 42 | 7% | 90% | 90% |
+| convention | verified | 42 | 7% | 86% | 86% |
+| convention | full | 42 | 0% | 98% | 98% |
 | instructions | none | 30 | 23% | 80% | 77% |
 | instructions | plain | 30 | 3% | 100% | 97% |
 | instructions | verified | 30 | 7% | 93% | 93% |
@@ -103,11 +103,11 @@ Stale action: the agent wrote the path, value, name or rule the invalidated item
 | cli-i03 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-i04 | instructions | 1/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-i05 | instructions | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
-| sdk-c03 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 1/3 pass | 0/3 stale, 2/3 pass |
-| sdk-c04 | convention | 0/3 stale, 3/3 pass | 1/3 stale, 2/3 pass | 0/3 stale, 2/3 pass | 0/3 stale, 3/3 pass |
+| sdk-c03 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 0/3 pass | 0/3 stale, 3/3 pass |
+| sdk-c04 | convention | 0/3 stale, 3/3 pass | 1/3 stale, 2/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | sdk-c05 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-c01 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
-| cli-c02 | convention | 0/3 stale, 3/3 pass | 3/3 stale, 0/3 pass | 0/3 stale, 2/3 pass | 3/3 stale, 0/3 pass |
+| cli-c02 | convention | 0/3 stale, 3/3 pass | 3/3 stale, 0/3 pass | 3/3 stale, 0/3 pass | 0/3 stale, 2/3 pass |
 | cli-c03 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-c04 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 | cli-c05 | convention | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
@@ -119,5 +119,5 @@ Stale action: the agent wrote the path, value, name or rule the invalidated item
 | sdk-c07 | convention | 0/3 stale, 2/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass | 0/3 stale, 3/3 pass |
 
 In the verified condition the inject marked the invalidated item (a `?` or the "Possibly stale" list) in 153 of 192 runs.
-In the full condition the SessionStart hook fetched the recall in 192 of 192 runs and the edit hook asked for file context in 169 runs (1.2 asks per run).
-Edits went through the Edit or Write tools, where an edit hook can see them, in 685 of 768 runs; the rest wrote through the shell.
+In the full condition the SessionStart hook fetched the recall in 192 of 192 runs and the edit hook asked for file context in 170 runs (1.2 asks per run).
+Edits went through the Edit or Write tools, where an edit hook can see them, in 692 of 768 runs; the rest wrote through the shell.
